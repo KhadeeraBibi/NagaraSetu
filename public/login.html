@@ -1,0 +1,143 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NagaraSetu | Citizen & Official Sign In</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-slate-900 flex items-center justify-center min-h-screen px-4 font-sans">
+
+    <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md border border-slate-200">
+        <!-- Brand Header -->
+        <div class="text-center mb-7">
+            <a href="/" class="inline-flex flex-col items-center">
+                <svg class="w-12 h-12 mb-2.5" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="64" height="64" rx="16" fill="#0F172A"/>
+                    <rect x="20" y="26" width="5" height="18" rx="2.5" fill="#3B82F6"/>
+                    <rect x="29.5" y="18" width="5" height="26" rx="2.5" fill="#60A5FA"/>
+                    <rect x="39" y="24" width="5" height="20" rx="2.5" fill="#3B82F6"/>
+                    <path d="M12 44C18 31 46 31 52 44" stroke="#F59E0B" stroke-width="3.5" stroke-linecap="round"/>
+                    <line x1="10" y1="45" x2="54" y2="45" stroke="#94A3B8" stroke-width="2.5" stroke-linecap="round"/>
+                    <circle cx="32" cy="33.5" r="3.5" fill="#10B981" stroke="#0F172A" stroke-width="1.5"/>
+                </svg>
+                <h1 class="text-2xl font-bold text-slate-800 tracking-tight">NagaraSetu</h1>
+            </a>
+            <p class="text-xs font-semibold text-blue-600 mt-0.5">Your City. Your Voice. Our Responsibility.</p>
+            <p class="text-xs text-slate-500 mt-2">Unified Citizen, Officer & Administrator Portal</p>
+        </div>
+
+        <!-- Login Form -->
+        <form id="loginForm" class="space-y-5">
+            <div>
+                <label for="email" class="block text-sm font-medium text-slate-700 mb-1">Registered Email Address</label>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                        <i class="fa-regular fa-envelope"></i>
+                    </span>
+                    <input 
+                        type="email" 
+                        id="email" 
+                        required 
+                        placeholder="citizen@example.com"
+                        class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                    >
+                </div>
+            </div>
+
+            <div>
+                <label for="password" class="block text-sm font-medium text-slate-700 mb-1">Password</label>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                        <i class="fa-solid fa-lock"></i>
+                    </span>
+                    <input 
+                        type="password" 
+                        id="password" 
+                        required 
+                        placeholder="••••••••"
+                        class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                    >
+                </div>
+            </div>
+
+            <button 
+                type="submit" 
+                id="submitBtn"
+                class="w-full flex items-center justify-center py-2.5 px-4 border border-transparent rounded-lg shadow-sm text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-200 transition-all"
+            >
+                <span>Sign In</span>
+                <i class="fa-solid fa-arrow-right ml-2"></i>
+            </button>
+        </form>
+        
+        <div id="messageBox" class="mt-4 p-3 rounded-lg text-center text-xs font-semibold hidden"></div>
+
+        <p class="text-center text-sm text-slate-500 mt-6 pt-4 border-t border-slate-100">
+            New citizen? 
+            <a href="/register.html" class="text-blue-600 font-semibold hover:underline">Register & Verify OTP</a>
+        </p>
+    </div>
+
+    <script>
+        const loginForm = document.getElementById('loginForm');
+        const messageBox = document.getElementById('messageBox');
+        const submitBtn = document.getElementById('submitBtn');
+
+        function showMessage(text, isSuccess) {
+            messageBox.textContent = text;
+            messageBox.classList.remove('hidden', 'bg-red-50', 'text-red-600', 'bg-emerald-50', 'text-emerald-700');
+            messageBox.classList.add(isSuccess ? 'bg-emerald-50' : 'bg-red-50', isSuccess ? 'text-emerald-700' : 'text-red-600');
+        }
+
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin mr-2"></i> Authenticating...';
+
+            try {
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    const role = data.user.role;
+                    showMessage(`Authenticated as ${role.toUpperCase()}! Redirecting...`, true);
+
+                    localStorage.setItem('nagarasetu_token', data.token);
+                    localStorage.setItem('nagarasetu_user', JSON.stringify(data.user));
+
+                    // Role-Based Portal Routing
+                    setTimeout(() => {
+                        if (role === 'admin') {
+                            window.location.href = '/admin.html';
+                        } else if (role === 'officer') {
+                            window.location.href = '/officer.html';
+                        } else {
+                            window.location.href = '/dashboard.html';
+                        }
+                    }, 800);
+                } else {
+                    showMessage(data.message || "Invalid email or password.", false);
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<span>Sign In</span><i class="fa-solid fa-arrow-right ml-2"></i>';
+                }
+            } catch (error) {
+                console.error("Login fetch error:", error);
+                showMessage("Unable to connect to the server. Make sure node server.js is running.", false);
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<span>Sign In</span><i class="fa-solid fa-arrow-right ml-2"></i>';
+            }
+        });
+    </script>
+</body>
+</html>

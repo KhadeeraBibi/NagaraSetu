@@ -1,0 +1,181 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NagaraSetu | Smart Public Grievance & Civic Accountability</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-blue-600 selection:text-white">
+
+    <!-- Top Navigation -->
+    <header class="border-b border-slate-800/80 bg-slate-950/90 backdrop-blur sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 py-4 flex items-center justify-between">
+            <!-- Custom NagaraSetu SVG Brand Emblem -->
+            <a href="/" class="flex items-center gap-3 group">
+                <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="64" height="64" rx="16" fill="#0F172A" stroke="#1E293B" stroke-width="2"/>
+                    <!-- City Skyline / Voice Waveform Pillars -->
+                    <rect x="20" y="26" width="5" height="18" rx="2.5" fill="#3B82F6"/>
+                    <rect x="29.5" y="18" width="5" height="26" rx="2.5" fill="#60A5FA"/>
+                    <rect x="39" y="24" width="5" height="20" rx="2.5" fill="#3B82F6"/>
+                    <!-- Suspension Bridge Arch (Setu) -->
+                    <path d="M12 44C18 31 46 31 52 44" stroke="#F59E0B" stroke-width="3.5" stroke-linecap="round"/>
+                    <line x1="10" y1="45" x2="54" y2="45" stroke="#94A3B8" stroke-width="2.5" stroke-linecap="round"/>
+                    <!-- Emerald Verification Keystone -->
+                    <circle cx="32" cy="33.5" r="3.5" fill="#10B981" stroke="#0F172A" stroke-width="1.5"/>
+                </svg>
+                <div>
+                    <span class="text-xl font-bold tracking-tight text-white block leading-none">NagaraSetu</span>
+                    <span class="text-[11px] font-medium text-blue-400 tracking-wide">Civic Accountability Grid</span>
+                </div>
+            </a>
+
+            <div class="flex items-center gap-3">
+                <a href="/login.html" class="px-4 py-2 text-sm font-semibold text-slate-300 hover:text-white transition-colors">
+                    Sign In
+                </a>
+                <a href="/register.html" class="px-4 py-2 text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white rounded-lg shadow-lg shadow-blue-600/20 transition-all">
+                    Citizen Registration
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="relative overflow-hidden py-20 lg:py-28 border-b border-slate-900">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+            <div class="lg:col-span-7 space-y-6">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-950/70 border border-blue-800/60 text-blue-300 text-xs font-semibold">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    Closed-Loop Municipal Grievance Redressal • Bengaluru
+                </div>
+
+                <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-[1.12]">
+                    Your City. Your Voice.<br>
+                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-sky-300 to-emerald-400">
+                        Our Responsibility.
+                    </span>
+                </h1>
+
+                <p class="text-base sm:text-lg text-slate-400 max-w-2xl leading-relaxed">
+                    NagaraSetu bridges the gap between citizens and civic authorities. Report potholes, sanitation failures, and broken streetlights with GPS precision and photographic proof—and verify the fix before any ticket can be closed.
+                </p>
+
+                <div class="flex flex-wrap items-center gap-4 pt-2">
+                    <a href="/register.html" class="px-6 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm shadow-xl shadow-blue-600/25 transition-all flex items-center gap-2">
+                        <i class="fa-solid fa-bullhorn"></i> Report a Civic Issue
+                    </a>
+                    <a href="/login.html" class="px-6 py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-semibold text-sm transition-all flex items-center gap-2">
+                        <i class="fa-solid fa-shield-halved text-emerald-400"></i> Citizen & Official Login
+                    </a>
+                </div>
+            </div>
+
+            <!-- Live Public Transparency Scorecard -->
+            <div class="lg:col-span-5">
+                <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 shadow-2xl space-y-5">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+                        <div>
+                            <h2 class="text-sm font-bold text-white uppercase tracking-wider">Live Public Ledger</h2>
+                            <p class="text-xs text-slate-400 mt-0.5">Real-time data from NagaraSetu MySQL Grid</p>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-md bg-emerald-950 text-emerald-400 border border-emerald-800/60 text-xs font-mono font-bold">
+                            LIVE
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="bg-slate-950/80 border border-slate-800/80 rounded-xl p-4">
+                            <p class="text-xs text-slate-400">Total Grievances</p>
+                            <p class="text-3xl font-extrabold text-white mt-1" id="pubTotal">0</p>
+                            <p class="text-[11px] text-blue-400 mt-1">Geo-tagged & logged</p>
+                        </div>
+                        <div class="bg-slate-950/80 border border-slate-800/80 rounded-xl p-4">
+                            <p class="text-xs text-slate-400">Verified Resolved</p>
+                            <p class="text-3xl font-extrabold text-emerald-400 mt-1" id="pubResolved">0</p>
+                            <p class="text-[11px] text-emerald-500 mt-1">Zero phantom closures</p>
+                        </div>
+                        <div class="bg-slate-950/80 border border-slate-800/80 rounded-xl p-4">
+                            <p class="text-xs text-slate-400">Active In Queue</p>
+                            <p class="text-3xl font-extrabold text-amber-400 mt-1" id="pubActive">0</p>
+                            <p class="text-[11px] text-amber-500 mt-1">Under SLA monitoring</p>
+                        </div>
+                        <div class="bg-slate-950/80 border border-slate-800/80 rounded-xl p-4">
+                            <p class="text-xs text-slate-400">Active Wards</p>
+                            <p class="text-3xl font-extrabold text-sky-400 mt-1" id="pubWards">0</p>
+                            <p class="text-[11px] text-slate-400 mt-1">BBMP zones covered</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- How NagaraSetu Solves Phantom Closures -->
+    <section class="py-16 bg-slate-900/40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-2xl mx-auto mb-12">
+                <h2 class="text-2xl sm:text-3xl font-bold text-white">Built for Real-World Accountability</h2>
+                <p class="text-sm text-slate-400 mt-2">Every grievance follows a strict four-stage lifecycle designed to prevent duplicate spam and unverified ticket closures.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+                    <div class="w-10 h-10 rounded-lg bg-blue-600/20 text-blue-400 flex items-center justify-center font-bold mb-4">
+                        <i class="fa-solid fa-camera"></i>
+                    </div>
+                    <h3 class="font-bold text-white text-base">1. Geo-Pinned Proof</h3>
+                    <p class="text-xs text-slate-400 mt-2 leading-relaxed">Citizens pin exact coordinates on OpenStreetMap and attach live photographic evidence.</p>
+                </div>
+
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+                    <div class="w-10 h-10 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold mb-4">
+                        <i class="fa-solid fa-users-rays"></i>
+                    </div>
+                    <h3 class="font-bold text-white text-base">2. Duplicate Guard</h3>
+                    <p class="text-xs text-slate-400 mt-2 leading-relaxed">100m GPS proximity alerts let neighbors upvote existing issues instead of flooding departments.</p>
+                </div>
+
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+                    <div class="w-10 h-10 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-bold mb-4">
+                        <i class="fa-solid fa-helmet-safety"></i>
+                    </div>
+                    <h3 class="font-bold text-white text-base">3. Officer Action & SLA</h3>
+                    <p class="text-xs text-slate-400 mt-2 leading-relaxed">Ward engineers execute repairs under strict SLA deadlines and upload "After" photos.</p>
+                </div>
+
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+                    <div class="w-10 h-10 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold mb-4">
+                        <i class="fa-solid fa-circle-check"></i>
+                    </div>
+                    <h3 class="font-bold text-white text-base">4. Citizen Sign-Off</h3>
+                    <p class="text-xs text-slate-400 mt-2 leading-relaxed">Only the reporting citizen can confirm the repair or dispute and reopen an incomplete fix.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="border-t border-slate-900 py-8 text-center text-xs text-slate-500">
+        <p class="font-semibold text-slate-400">NagaraSetu • Your City. Your Voice. Our Responsibility.</p>
+        <p class="mt-1">Educational Social Responsibility (ESR) Civic-Tech Initiative</p>
+    </footer>
+
+    <script>
+        async function loadPublicStats() {
+            try {
+                const res = await fetch('/api/complaints/public-stats');
+                const data = await res.json();
+                document.getElementById('pubTotal').textContent = data.total;
+                document.getElementById('pubResolved').textContent = data.resolved;
+                document.getElementById('pubActive').textContent = data.active;
+                document.getElementById('pubWards').textContent = data.wards;
+            } catch (err) {
+                console.error("Failed to fetch public stats:", err);
+            }
+        }
+        loadPublicStats();
+    </script>
+</body>
+</html>

@@ -1,0 +1,250 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NagaraSetu | Department Officer Field Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body class="bg-slate-100 text-slate-800 min-h-screen font-sans">
+
+    <!-- Top Official Bar -->
+    <header class="bg-slate-900 text-white shadow-lg border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <svg class="w-9 h-9" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="64" height="64" rx="16" fill="#0F172A" stroke="#334155" stroke-width="2"/>
+                    <rect x="20" y="26" width="5" height="18" rx="2.5" fill="#3B82F6"/>
+                    <rect x="29.5" y="18" width="5" height="26" rx="2.5" fill="#60A5FA"/>
+                    <rect x="39" y="24" width="5" height="20" rx="2.5" fill="#3B82F6"/>
+                    <path d="M12 44C18 31 46 31 52 44" stroke="#F59E0B" stroke-width="3.5" stroke-linecap="round"/>
+                    <line x1="10" y1="45" x2="54" y2="45" stroke="#94A3B8" stroke-width="2.5" stroke-linecap="round"/>
+                    <circle cx="32" cy="33.5" r="3.5" fill="#10B981" stroke="#0F172A" stroke-width="1.5"/>
+                </svg>
+                <div>
+                    <h1 class="text-lg font-bold leading-none">NagaraSetu <span class="text-amber-400 text-xs font-semibold ml-1">OFFICER PORTAL</span></h1>
+                    <p class="text-[11px] text-slate-400 mt-0.5" id="officerHeaderName">Department Engineer</p>
+                </div>
+            </div>
+
+            <button onclick="logout()" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-red-900/60 text-red-300 text-xs font-semibold border border-slate-700 transition-colors">
+                <i class="fa-solid fa-power-off mr-1.5"></i> Sign Out
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        
+        <!-- Summary Strip -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                <p class="text-xs font-bold uppercase text-slate-400">Assigned Tasks</p>
+                <p class="text-2xl font-extrabold text-slate-800 mt-1" id="offTotal">0</p>
+            </div>
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                <p class="text-xs font-bold uppercase text-slate-400">Action Required / Disputed</p>
+                <p class="text-2xl font-extrabold text-amber-600 mt-1" id="offActive">0</p>
+            </div>
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                <p class="text-xs font-bold uppercase text-slate-400">Citizen-Verified Closures</p>
+                <p class="text-2xl font-extrabold text-emerald-600 mt-1" id="offVerified">0</p>
+            </div>
+        </div>
+
+        <!-- Assigned Field Tasks Grid -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+                <div>
+                    <h2 class="font-bold text-slate-800">Assigned Municipal Work Orders</h2>
+                    <p class="text-xs text-slate-500">Anti-Phantom Closure Active: Mandatory "After" photograph required before citizen verification.</p>
+                </div>
+                <button onclick="loadOfficerTasks()" class="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold hover:bg-slate-100">
+                    <i class="fa-solid fa-rotate mr-1"></i> Refresh Queue
+                </button>
+            </div>
+
+            <div id="tasksContainer" class="divide-y divide-slate-200">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+    </main>
+
+    <!-- Officer Action & Completion Proof Modal -->
+    <div id="officerModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <h3 class="text-sm font-bold" id="offModalTitle">Update Field Work Order</h3>
+                <button onclick="closeOfficerModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <form id="officerUpdateForm" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Action / Status *</label>
+                    <select id="offStatusSelect" onchange="toggleAfterPhotoField()" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm">
+                        <option value="In Progress">Mark as In Progress (Work Started)</option>
+                        <option value="Pending Verification">Work Completed — Upload Proof & Request Closure</option>
+                        <option value="Return">Return Ticket to Admin (Wrong Department)</option>
+                    </select>
+                </div>
+
+                <div id="afterPhotoGroup" class="hidden">
+                    <label class="block text-xs font-bold uppercase text-emerald-700 mb-1">Mandatory "After" Completion Photo *</label>
+                    <input type="file" id="afterPhotoInput" accept="image/png, image/jpeg, image/webp" capture="environment" class="w-full text-xs border border-slate-300 rounded-lg p-2 bg-slate-50">
+                    <p class="text-[11px] text-slate-500 mt-1">This photo will be shown directly to the reporting citizen for sign-off.</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Official Engineering Remarks *</label>
+                    <textarea id="offRemarksInput" rows="3" required placeholder="Describe work executed, materials used, or reason for return..." class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm"></textarea>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeOfficerModal()" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">Cancel</button>
+                    <button type="submit" id="offSubmitBtn" class="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">Submit Update</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Strict Role Guard
+        const token = localStorage.getItem('nagarasetu_token');
+        const user = JSON.parse(localStorage.getItem('nagarasetu_user') || '{}');
+
+        if (!token || user.role !== 'officer') {
+            alert("Access Denied: Authorized Department Officers only.");
+            window.location.href = '/login.html';
+        }
+
+        document.getElementById('officerHeaderName').textContent = `${user.full_name} • Field Operations`;
+
+        function logout() {
+            localStorage.removeItem('nagarasetu_token');
+            localStorage.removeItem('nagarasetu_user');
+            window.location.href = '/login.html';
+        }
+
+        let activeTaskId = null;
+
+        function openOfficerModal(taskId, title) {
+            activeTaskId = taskId;
+            document.getElementById('offModalTitle').textContent = `Work Order #NAG-${taskId.toString().padStart(4, '0')} • ${title}`;
+            document.getElementById('officerUpdateForm').reset();
+            toggleAfterPhotoField();
+            document.getElementById('officerModal').classList.remove('hidden');
+        }
+
+        function closeOfficerModal() {
+            document.getElementById('officerModal').classList.add('hidden');
+            activeTaskId = null;
+        }
+
+        function toggleAfterPhotoField() {
+            const val = document.getElementById('offStatusSelect').value;
+            const group = document.getElementById('afterPhotoGroup');
+            const input = document.getElementById('afterPhotoInput');
+            if (val === 'Pending Verification') {
+                group.classList.remove('hidden');
+                input.required = true;
+            } else {
+                group.classList.add('hidden');
+                input.required = false;
+            }
+        }
+
+        async function loadOfficerTasks() {
+            try {
+                const res = await fetch('/api/complaints/officer/tasks', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+                const tasks = data.tasks || [];
+
+                document.getElementById('offTotal').textContent = tasks.length;
+                document.getElementById('offActive').textContent = tasks.filter(t => ['Assigned', 'In Progress', 'Disputed'].includes(t.status)).length;
+                document.getElementById('offVerified').textContent = tasks.filter(t => t.status === 'Resolved').length;
+
+                const container = document.getElementById('tasksContainer');
+                if (tasks.length === 0) {
+                    container.innerHTML = `<div class="p-10 text-center text-sm text-slate-400">No grievances assigned to your queue right now.</div>`;
+                    return;
+                }
+
+                container.innerHTML = tasks.map(t => {
+                    const isDisputed = t.status === 'Disputed';
+                    return `
+                        <div class="p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 ${isDisputed ? 'bg-red-50/60' : 'hover:bg-slate-50'}">
+                            <div class="flex items-start gap-4">
+                                ${t.image_url 
+                                    ? `<img src="${t.image_url}" class="w-20 h-20 object-cover rounded-lg border border-slate-200 shrink-0" />`
+                                    : `<div class="w-20 h-20 rounded-lg bg-slate-100 flex items-center justify-center text-xs text-slate-400 shrink-0">No Photo</div>`
+                                }
+                                <div>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="font-mono text-xs font-bold text-blue-600">#NAG-${t.id.toString().padStart(4, '0')}</span>
+                                        <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-200 text-slate-700">${t.priority}</span>
+                                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isDisputed ? 'bg-red-600 text-white' : 'bg-amber-100 text-amber-800'}">${t.status}</span>
+                                    </div>
+                                    <h3 class="font-bold text-slate-800 text-base mt-1">${t.title}</h3>
+                                    <p class="text-xs text-slate-600 mt-0.5">${t.description}</p>
+                                    <p class="text-[11px] text-slate-500 mt-1.5">
+                                        <i class="fa-solid fa-location-dot text-red-500 mr-1"></i> ${t.ward} (${Number(t.latitude).toFixed(4)}, ${Number(t.longitude).toFixed(4)}) • Reported by ${t.citizen_name}
+                                    </p>
+                                    ${isDisputed && t.dispute_reason ? `<p class="mt-2 text-xs font-semibold text-red-700 bg-red-100 px-3 py-1.5 rounded-lg">🚨 Citizen Dispute: "${t.dispute_reason}"</p>` : ''}
+                                </div>
+                            </div>
+
+                            <div class="shrink-0">
+                                ${t.status !== 'Resolved' 
+                                    ? `<button onclick="openOfficerModal(${t.id}, '${t.title.replace(/'/g, "\\'")}')" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg shadow-sm">
+                                         Update / Upload Proof
+                                       </button>`
+                                    : `<span class="text-xs font-bold text-emerald-600"><i class="fa-solid fa-circle-check mr-1"></i> Citizen Verified</span>`
+                                }
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } catch (err) {
+                console.error("Failed to load officer tasks:", err);
+            }
+        }
+
+        document.getElementById('officerUpdateForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!activeTaskId) return;
+
+            const status = document.getElementById('offStatusSelect').value;
+            const remarks = document.getElementById('offRemarksInput').value.trim();
+            const photoFile = document.getElementById('afterPhotoInput').files[0];
+
+            const formData = new FormData();
+            formData.append('status', status);
+            formData.append('remarks', remarks);
+            if (photoFile) {
+                formData.append('image', photoFile);
+            }
+
+            try {
+                const res = await fetch(`/api/complaints/officer/update/${activeTaskId}`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` },
+                    body: formData
+                });
+                const data = await res.json();
+                alert(data.message);
+                if (res.ok) {
+                    closeOfficerModal();
+                    loadOfficerTasks();
+                }
+            } catch (err) {
+                alert("Error updating work order.");
+            }
+        });
+
+        loadOfficerTasks();
+    </script>
+</body>
+</html>

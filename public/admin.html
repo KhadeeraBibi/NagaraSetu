@@ -1,0 +1,506 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NagaraSetu | Zonal Administrator Command Center</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body class="bg-slate-100 text-slate-800 min-h-screen font-sans">
+
+    <!-- Top Admin Header -->
+    <header class="bg-slate-950 text-white shadow-xl border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <svg class="w-9 h-9" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="64" height="64" rx="16" fill="#0F172A" stroke="#334155" stroke-width="2"/>
+                    <rect x="20" y="26" width="5" height="18" rx="2.5" fill="#3B82F6"/>
+                    <rect x="29.5" y="18" width="5" height="26" rx="2.5" fill="#60A5FA"/>
+                    <rect x="39" y="24" width="5" height="20" rx="2.5" fill="#3B82F6"/>
+                    <path d="M12 44C18 31 46 31 52 44" stroke="#F59E0B" stroke-width="3.5" stroke-linecap="round"/>
+                    <line x1="10" y1="45" x2="54" y2="45" stroke="#94A3B8" stroke-width="2.5" stroke-linecap="round"/>
+                    <circle cx="32" cy="33.5" r="3.5" fill="#10B981" stroke="#0F172A" stroke-width="1.5"/>
+                </svg>
+                <div>
+                    <h1 class="text-lg font-bold leading-none">NagaraSetu <span class="text-emerald-400 text-xs font-semibold ml-1">ADMIN COMMAND</span></h1>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Central Grievance Routing, SLA Escalation & Ward Governance</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+                <button onclick="openOfficerManager()" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow transition-colors flex items-center gap-1.5">
+                    <i class="fa-solid fa-user-plus"></i> Manage Officers (<span id="officerCountBadge">0</span>)
+                </button>
+                <button onclick="logout()" class="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-red-900/60 text-red-400 text-xs font-semibold border border-slate-800 transition-colors">
+                    <i class="fa-solid fa-power-off mr-1.5"></i> Sign Out
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        
+        <!-- Command KPIs -->
+        <div class="grid grid-cols-1 sm:grid-cols-5 gap-4">
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                <p class="text-xs font-bold uppercase text-slate-400">Total City Tickets</p>
+                <p class="text-2xl font-extrabold text-slate-800 mt-1" id="admTotal">0</p>
+            </div>
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                <p class="text-xs font-bold uppercase text-slate-400">Unassigned Queue</p>
+                <p class="text-2xl font-extrabold text-amber-600 mt-1" id="admPending">0</p>
+            </div>
+            <div class="bg-white p-5 rounded-xl border border-red-200 shadow-sm bg-red-50/30">
+                <p class="text-xs font-bold uppercase text-red-500">SLA Escalated</p>
+                <p class="text-2xl font-extrabold text-red-600 mt-1" id="admEscalated">0</p>
+            </div>
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                <p class="text-xs font-bold uppercase text-slate-400">Citizen Disputes</p>
+                <p class="text-2xl font-extrabold text-purple-600 mt-1" id="admDisputed">0</p>
+            </div>
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                <p class="text-xs font-bold uppercase text-slate-400">Verified Resolved</p>
+                <p class="text-2xl font-extrabold text-emerald-600 mt-1" id="admResolved">0</p>
+            </div>
+        </div>
+
+        <!-- Ward Accountability Scorecard -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+            <h2 class="font-bold text-slate-800 text-sm mb-3"><i class="fa-solid fa-building-columns text-blue-600 mr-2"></i>Ward-Wise Civic Performance & SLA Compliance</h2>
+            <div id="adminWardStats" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+        </div>
+
+        <!-- Master Grievance Control Table -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="font-bold text-slate-800">Master Civic Grievance Ledger</h2>
+                    <p class="text-xs text-slate-500">Auto-escalated and disputed tickets are prioritized at the top</p>
+                </div>
+                <select id="adminStatusFilter" onchange="renderAdminTable()" class="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold">
+                    <option value="ALL">All Statuses</option>
+                    <option value="ESCALATED">🚨 SLA Escalated Only</option>
+                    <option value="Pending">Pending Assignment</option>
+                    <option value="Disputed">Disputed by Citizen</option>
+                    <option value="Assigned">Assigned / In Progress</option>
+                    <option value="Pending Verification">Awaiting Citizen Sign-off</option>
+                    <option value="Resolved">Resolved</option>
+                </select>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-100 text-slate-600 text-xs uppercase border-b border-slate-200">
+                            <th class="py-3 px-4">ID & Support</th>
+                            <th class="py-3 px-4">Evidence</th>
+                            <th class="py-3 px-4">Grievance & Citizen</th>
+                            <th class="py-3 px-4">Assigned Officer</th>
+                            <th class="py-3 px-4">Status & SLA</th>
+                            <th class="py-3 px-4">Admin Controls</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminTableBody" class="divide-y divide-slate-200 text-sm"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- ========================================================== -->
+    <!-- MODAL 1: ASSIGN OFFICER MODAL (WITH WORKLOAD INDICATOR)    -->
+    <!-- ========================================================== -->
+    <div id="assignModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <h3 class="text-sm font-bold" id="assignModalTitle">Assign Department Officer</h3>
+                <button onclick="closeAssignModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <form id="assignForm" class="p-6 space-y-4">
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="block text-xs font-bold uppercase text-slate-600">Select Field Officer *</label>
+                        <button type="button" onclick="closeAssignModal(); openOfficerManager();" class="text-[11px] font-bold text-blue-600 hover:underline">+ Add New Officer</button>
+                    </div>
+                    <select id="officerSelect" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm"></select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1">SLA Priority Level *</label>
+                    <select id="prioritySelect" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm">
+                        <option value="Medium">Medium (7-Day SLA)</option>
+                        <option value="High">High (72-Hour SLA)</option>
+                        <option value="Critical">Critical Hazard (24-Hour SLA)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Admin Directive / Notes</label>
+                    <input type="text" id="adminNotesInput" placeholder="e.g., Inspect immediately and barricade area" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm">
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeAssignModal()" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">Confirm Routing</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL 2: PROVISION & MANAGE DEPARTMENT OFFICERS            -->
+    <!-- ========================================================== -->
+    <div id="officerManagerModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-4xl w-full overflow-hidden shadow-2xl border border-slate-200 max-h-[90vh] flex flex-col">
+            <div class="px-6 py-4 bg-slate-950 text-white flex items-center justify-between shrink-0">
+                <div>
+                    <h3 class="text-base font-bold flex items-center gap-2"><i class="fa-solid fa-user-shield text-blue-400"></i> Department Officer Provisioning & Roster</h3>
+                    <p class="text-[11px] text-slate-400">Create verified field engineer logins and monitor live task distribution</p>
+                </div>
+                <button onclick="closeOfficerManager()" class="text-slate-400 hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="p-6 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- Left 5 Cols: Add New Officer Form -->
+                <div class="lg:col-span-5 bg-slate-50 p-5 rounded-xl border border-slate-200 space-y-4">
+                    <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 border-b border-slate-200 pb-2">Provision New Officer</h4>
+                    
+                    <form id="createOfficerForm" class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Officer Full Name & Title *</label>
+                            <input type="text" id="newOffName" required placeholder="e.g., Er. Ramesh Kulkarni" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Official Municipal Email *</label>
+                            <input type="email" id="newOffEmail" required placeholder="e.g., water.officer@nagarasetu.gov.in" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Assigned Department *</label>
+                            <select id="newOffDept" required class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                <option value="Roads, Footpaths & Streetlights">Roads, Footpaths & Streetlights</option>
+                                <option value="Sanitation & Solid Waste Management">Sanitation & Solid Waste Management</option>
+                                <option value="Water Supply & Storm Water Drains">Water Supply & Storm Water Drains</option>
+                                <option value="Electrical & BESCOM Coordination">Electrical & BESCOM Coordination</option>
+                                <option value="Public Infrastructure & Parks">Public Infrastructure & Parks</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block text-xs font-bold text-slate-600">Temporary Password *</label>
+                                <button type="button" onclick="generateOfficerPassword()" class="text-[11px] font-bold text-blue-600 hover:underline">Generate Password</button>
+                            </div>
+                            <input type="text" id="newOffPass" required value="Officer@123" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        </div>
+
+                        <div id="officerFormAlert" class="hidden p-2.5 rounded-lg text-xs font-semibold"></div>
+
+                        <button type="submit" id="createOfficerBtn" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg shadow transition-colors">
+                            <i class="fa-solid fa-plus mr-1"></i> Create Officer Account
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Right 7 Cols: Active Officer Roster & Workload -->
+                <div class="lg:col-span-7 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Active Field Roster & Workload</h4>
+                        <span class="text-[11px] text-slate-500">Sorted by lowest active workload</span>
+                    </div>
+                    <div id="officerRosterList" class="space-y-2.5 max-h-[360px] overflow-y-auto pr-1"></div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('nagarasetu_token');
+        const user = JSON.parse(localStorage.getItem('nagarasetu_user') || '{}');
+
+        if (!token || user.role !== 'admin') {
+            alert("Access Forbidden: Zonal Administrators only.");
+            window.location.href = '/login.html';
+        }
+
+        function logout() {
+            localStorage.removeItem('nagarasetu_token');
+            localStorage.removeItem('nagarasetu_user');
+            window.location.href = '/login.html';
+        }
+
+        const jsonHeaders = {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+        };
+
+        let allComplaints = [];
+        let allOfficers = [];
+        let activeAssignId = null;
+
+        // --- OFFICER PROVISIONING & ROSTER MODAL ---
+        function openOfficerManager() {
+            document.getElementById('officerFormAlert').classList.add('hidden');
+            document.getElementById('officerManagerModal').classList.remove('hidden');
+            loadOfficerRoster();
+        }
+
+        function closeOfficerManager() {
+            document.getElementById('officerManagerModal').classList.add('hidden');
+        }
+
+        function generateOfficerPassword() {
+            const rand = Math.floor(1000 + Math.random() * 9000);
+            document.getElementById('newOffPass').value = `Nagara@${rand}`;
+        }
+
+        function copyCredentials(email) {
+            const msg = `NagaraSetu Officer Portal Login\nURL: ${window.location.origin}/login.html\nEmail: ${email}`;
+            navigator.clipboard.writeText(msg);
+            alert(`Login details for ${email} copied to clipboard!`);
+        }
+
+        async function loadOfficerRoster() {
+            try {
+                const res = await fetch('/api/admin/officers', { headers: jsonHeaders });
+                const data = await res.json();
+                if (!res.ok) return;
+
+                allOfficers = data.officers || [];
+                document.getElementById('officerCountBadge').textContent = allOfficers.length;
+
+                // Update Assign Modal Dropdown with live active task count
+                const officerSelect = document.getElementById('officerSelect');
+                officerSelect.innerHTML = allOfficers.map(o =>
+                    `<option value="${o.id}">${o.full_name} — ${o.department} (${o.active_tasks || 0} active)</option>`
+                ).join('');
+
+                // Render Roster Cards
+                const rosterList = document.getElementById('officerRosterList');
+                rosterList.innerHTML = allOfficers.map(o => `
+                    <div class="p-3.5 rounded-xl border border-slate-200 bg-white flex items-center justify-between gap-3">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <p class="text-xs font-bold text-slate-800">${o.full_name}</p>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${Number(o.active_tasks) > 3 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700'}">
+                                    ${o.active_tasks || 0} Active • ${o.resolved_tasks || 0} Resolved
+                                </span>
+                            </div>
+                            <p class="text-[11px] text-blue-600 font-medium mt-0.5">${o.department}</p>
+                            <p class="text-[11px] font-mono text-slate-400">${o.email}</p>
+                        </div>
+                        <button type="button" onclick="copyCredentials('${o.email}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold shrink-0" title="Copy Login Info">
+                            <i class="fa-regular fa-copy mr-1"></i> Copy
+                        </button>
+                    </div>
+                `).join('');
+            } catch (err) {
+                console.error('Error loading officer roster:', err);
+            }
+        }
+
+        document.getElementById('createOfficerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const full_name = document.getElementById('newOffName').value.trim();
+            const email = document.getElementById('newOffEmail').value.trim();
+            const department = document.getElementById('newOffDept').value;
+            const password = document.getElementById('newOffPass').value;
+            const alertBox = document.getElementById('officerFormAlert');
+            const btn = document.getElementById('createOfficerBtn');
+
+            btn.disabled = true;
+            btn.textContent = 'Provisioning...';
+
+            try {
+                const res = await fetch('/api/admin/officers', {
+                    method: 'POST',
+                    headers: jsonHeaders,
+                    body: JSON.stringify({ full_name, email, department, password })
+                });
+                const data = await res.json();
+
+                if (res.ok) {
+                    alertBox.textContent = `${data.message} (Password: ${password})`;
+                    alertBox.className = 'p-2.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 block';
+                    document.getElementById('newOffName').value = '';
+                    document.getElementById('newOffEmail').value = '';
+                    await loadOfficerRoster();
+                } else {
+                    alertBox.textContent = data.message;
+                    alertBox.className = 'p-2.5 rounded-lg text-xs font-semibold bg-red-50 text-red-600 block';
+                }
+            } catch (err) {
+                alertBox.textContent = 'Network error creating officer.';
+                alertBox.className = 'p-2.5 rounded-lg text-xs font-semibold bg-red-50 text-red-600 block';
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-plus mr-1"></i> Create Officer Account';
+            }
+        });
+
+        // --- EXISTING ASSIGN, ESCALATE & REJECT CONTROLS ---
+        function openAssignModal(id, title, currentPriority) {
+            activeAssignId = id;
+            document.getElementById('assignModalTitle').textContent = `Route #NAG-${id.toString().padStart(4, '0')} • ${title}`;
+            document.getElementById('prioritySelect').value = currentPriority || 'Medium';
+            document.getElementById('assignModal').classList.remove('hidden');
+        }
+
+        function closeAssignModal() {
+            document.getElementById('assignModal').classList.add('hidden');
+            activeAssignId = null;
+        }
+
+        async function escalateTicket(id) {
+            const res = await fetch(`/api/complaints/admin/escalate/${id}`, {
+                method: 'POST',
+                headers: jsonHeaders
+            });
+            const data = await res.json();
+            alert(data.message);
+            if (res.ok) loadAdminOverview();
+        }
+
+        async function rejectTicket(id) {
+            const reason = prompt("Enter official rejection reason (e.g., Duplicate report / Invalid image):");
+            if (!reason || !reason.trim()) return;
+
+            const res = await fetch(`/api/complaints/admin/reject/${id}`, {
+                method: 'POST',
+                headers: jsonHeaders,
+                body: JSON.stringify({ reason })
+            });
+            const data = await res.json();
+            alert(data.message);
+            if (res.ok) loadAdminOverview();
+        }
+
+        function renderAdminTable() {
+            const filter = document.getElementById('adminStatusFilter').value;
+            const tbody = document.getElementById('adminTableBody');
+
+            const filtered = allComplaints.filter(c => {
+                if (filter === 'ALL') return true;
+                if (filter === 'ESCALATED') return c.is_escalated === 1 && c.status !== 'Resolved';
+                if (filter === 'Assigned') return ['Assigned', 'In Progress'].includes(c.status);
+                return c.status === filter;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">No grievances match this filter.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(c => {
+                let badge = 'bg-amber-100 text-amber-800';
+                if (c.status === 'Resolved') badge = 'bg-emerald-100 text-emerald-800';
+                if (c.status === 'Disputed' || c.status === 'Rejected') badge = 'bg-red-100 text-red-800';
+                if (c.status === 'Pending Verification') badge = 'bg-purple-100 text-purple-800';
+
+                const isEsc = c.is_escalated === 1 && c.status !== 'Resolved';
+
+                return `
+                    <tr class="${isEsc ? 'bg-red-50/60' : 'hover:bg-slate-50'}">
+                        <td class="py-3 px-4">
+                            <span class="font-mono text-xs font-bold text-blue-600 block">#NAG-${c.id.toString().padStart(4, '0')}</span>
+                            <span class="text-[11px] font-bold text-slate-600"><i class="fa-solid fa-thumbs-up text-blue-500"></i> ${c.upvotes || 1} votes</span>
+                        </td>
+                        <td class="py-3 px-4">
+                            <div class="flex gap-1.5">
+                                ${c.image_url ? `<img src="${c.image_url}" class="w-11 h-10 object-cover rounded border" title="Before" />` : `<span class="text-[10px] text-slate-400">None</span>`}
+                                ${c.resolution_image_url ? `<img src="${c.resolution_image_url}" class="w-11 h-10 object-cover rounded border-2 border-emerald-500" title="After" />` : ''}
+                            </div>
+                        </td>
+                        <td class="py-3 px-4">
+                            <p class="font-bold text-slate-800">${c.title}</p>
+                            <p class="text-xs text-slate-500">${c.ward} • ${c.category} • By ${c.citizen_name}</p>
+                            ${c.status === 'Disputed' ? `<p class="text-[11px] text-red-600 font-semibold mt-1">Dispute: ${c.dispute_reason}</p>` : ''}
+                        </td>
+                        <td class="py-3 px-4 text-xs">
+                            ${c.officer_name ? `<b>${c.officer_name}</b><br><span class="text-slate-400">${c.officer_department}</span>` : '<span class="text-amber-600 font-semibold">Unassigned</span>'}
+                        </td>
+                        <td class="py-3 px-4 space-y-1">
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold inline-block ${badge}">${c.status}</span>
+                            ${isEsc ? `<span class="px-2 py-0.5 rounded bg-red-600 text-white text-[10px] font-extrabold block w-fit">🚨 SLA ESCALATED</span>` : ''}
+                        </td>
+                        <td class="py-3 px-4 space-x-1 whitespace-nowrap">
+                            ${c.status !== 'Resolved' && c.status !== 'Rejected' ? `
+                                <button onclick="openAssignModal(${c.id}, '${c.title.replace(/'/g, "\\'")}', '${c.priority}')" class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">
+                                    ${c.assigned_officer_id ? 'Re-Assign' : 'Assign'}
+                                </button>
+                                ${!isEsc ? `<button onclick="escalateTicket(${c.id})" class="px-2.5 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs font-bold" title="Trigger SLA Escalation">Escalate</button>` : ''}
+                                <button onclick="rejectTicket(${c.id})" class="px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-red-100 text-slate-700 hover:text-red-700 text-xs font-semibold">
+                                    Reject
+                                </button>
+                            ` : '<span class="text-xs text-slate-400">Closed</span>'}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        async function loadAdminOverview() {
+            try {
+                const res = await fetch('/api/complaints/admin/overview', { headers: jsonHeaders });
+                const data = await res.json();
+                allComplaints = data.complaints || [];
+
+                document.getElementById('admTotal').textContent = allComplaints.length;
+                document.getElementById('admPending').textContent = allComplaints.filter(c => c.status === 'Pending').length;
+                document.getElementById('admEscalated').textContent = allComplaints.filter(c => c.is_escalated === 1 && c.status !== 'Resolved').length;
+                document.getElementById('admDisputed').textContent = allComplaints.filter(c => c.status === 'Disputed').length;
+                document.getElementById('admResolved').textContent = allComplaints.filter(c => c.status === 'Resolved').length;
+
+                const wards = data.wardPerformance || [];
+                document.getElementById('adminWardStats').innerHTML = wards.length === 0
+                    ? `<p class="text-xs text-slate-400">No ward records yet.</p>`
+                    : wards.map(w => `
+                        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50">
+                            <div class="flex justify-between items-center text-xs font-bold text-slate-800 mb-1.5">
+                                <span>${w.ward}</span>
+                                <span class="text-emerald-600">${w.resolutionRate}%</span>
+                            </div>
+                            <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden mb-2">
+                                <div class="bg-emerald-500 h-1.5" style="width:${w.resolutionRate}%"></div>
+                            </div>
+                            <p class="text-[11px] text-slate-500">Total: ${w.total} • Resolved: ${w.resolved} • Escalated: <b class="text-red-600">${w.escalated}</b></p>
+                        </div>
+                    `).join('');
+
+                renderAdminTable();
+                await loadOfficerRoster();
+            } catch (err) {
+                console.error("Admin overview load error:", err);
+            }
+        }
+
+        document.getElementById('assignForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!activeAssignId) return;
+
+            const officer_id = document.getElementById('officerSelect').value;
+            const priority = document.getElementById('prioritySelect').value;
+            const admin_remarks = document.getElementById('adminNotesInput').value.trim();
+
+            const res = await fetch(`/api/complaints/admin/assign/${activeAssignId}`, {
+                method: 'POST',
+                headers: jsonHeaders,
+                body: JSON.stringify({ officer_id, priority, admin_remarks })
+            });
+            const data = await res.json();
+            alert(data.message);
+            if (res.ok) {
+                closeAssignModal();
+                loadAdminOverview();
+            }
+        });
+
+        loadAdminOverview();
+    </script>
+</body>
+</html>

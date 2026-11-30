@@ -1,0 +1,1339 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NagaraSetu | Citizen Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Leaflet OpenStreetMap (100% Free, No API Key Required) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- Chart.js & FontAwesome -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .custom-pin {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 30px;
+            height: 30px;
+            border-radius: 50% 50% 50% 0;
+            transform: rotate(-45deg);
+            border: 2px solid #ffffff;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        .custom-pin i {
+            transform: rotate(45deg);
+            color: #ffffff;
+            font-size: 13px;
+        }
+        .pin-pending { background-color: #ef4444; }
+        .pin-progress { background-color: #f59e0b; }
+        .pin-resolved { background-color: #10b981; }
+        .pin-user { background-color: #2563eb; width: 36px; height: 36px; }
+    </style>
+</head>
+
+<body class="bg-slate-100 text-slate-800 flex h-screen overflow-hidden font-sans">
+
+    <!-- Sidebar Navigation -->
+    <aside class="w-64 bg-slate-900 text-slate-300 flex flex-col shadow-2xl z-20 shrink-0">
+        <div class="h-16 flex items-center px-5 border-b border-slate-800 bg-slate-950">
+            <svg class="w-9 h-9 mr-3 shrink-0" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="64" height="64" rx="16" fill="#0F172A" stroke="#1E293B" stroke-width="2"/>
+                <rect x="20" y="26" width="5" height="18" rx="2.5" fill="#3B82F6"/>
+                <rect x="29.5" y="18" width="5" height="26" rx="2.5" fill="#60A5FA"/>
+                <rect x="39" y="24" width="5" height="20" rx="2.5" fill="#3B82F6"/>
+                <path d="M12 44C18 31 46 31 52 44" stroke="#F59E0B" stroke-width="3.5" stroke-linecap="round"/>
+                <line x1="10" y1="45" x2="54" y2="45" stroke="#94A3B8" stroke-width="2.5" stroke-linecap="round"/>
+                <circle cx="32" cy="33.5" r="3.5" fill="#10B981" stroke="#0F172A" stroke-width="1.5"/>
+            </svg>
+            <div>
+                <h1 class="text-lg font-bold text-white leading-none">NagaraSetu</h1>
+                <span class="text-[10px] text-blue-400 uppercase tracking-wider font-semibold">Bengaluru Civic Grid</span>
+            </div>
+        </div>
+
+        <nav class="flex-1 px-3 py-5 space-y-1.5 overflow-y-auto">
+            <button onclick="switchTab('overview')" id="nav-overview" class="nav-btn w-full flex items-center px-4 py-3 bg-blue-600 text-white rounded-xl font-medium text-sm transition-all">
+                <i class="fa-solid fa-compass w-6 text-center mr-2"></i> <span>Overview & Report</span>
+            </button>
+            <button onclick="switchTab('my-grievances')" id="nav-my-grievances" class="nav-btn w-full flex items-center justify-between px-4 py-3 hover:bg-slate-800 hover:text-white rounded-xl font-medium text-sm transition-all">
+                <span class="flex items-center"><i class="fa-solid fa-file-shield w-6 text-center mr-2"></i> <span>My Grievances</span></span>
+                <span id="navBadgeCount" class="px-2 py-0.5 text-xs rounded-full bg-slate-800 text-slate-300">0</span>
+            </button>
+            <button onclick="switchTab('community')" id="nav-community" class="nav-btn w-full flex items-center px-4 py-3 hover:bg-slate-800 hover:text-white rounded-xl font-medium text-sm transition-all">
+                <i class="fa-solid fa-people-group w-6 text-center mr-2"></i> <span>Community & Wards</span>
+            </button>
+        </nav>
+
+        <div class="p-4 border-t border-slate-800 bg-slate-950/70 space-y-3">
+            <div class="flex items-center gap-3 px-1">
+                <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white font-bold shadow" id="userInitial">C</div>
+                <div class="flex-1 min-w-0">
+                    <p class="text-sm font-semibold text-white truncate" id="sidebarName">Citizen</p>
+                    <p class="text-xs text-emerald-400 flex items-center gap-1"><i class="fa-solid fa-circle-check text-[10px]"></i> OTP Verified</p>
+                </div>
+            </div>
+            <button onclick="logout()" class="w-full flex items-center justify-center px-4 py-2 text-xs font-semibold text-red-400 bg-slate-900 hover:bg-red-950/50 border border-slate-800 rounded-lg transition-colors">
+                <i class="fa-solid fa-power-off mr-2"></i> <span>Sign Out</span>
+            </button>
+            <p class="text-[10px] text-center text-slate-500 leading-tight pt-1 border-t border-slate-800/80">
+                Your City. Your Voice. Our Responsibility.
+            </p>
+        </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 flex flex-col h-screen overflow-hidden">
+        
+        <!-- Top Utility Header -->
+        <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 z-20 shrink-0">
+            <div>
+                <h2 class="text-lg font-bold text-slate-800">Civic Command & Reporting Center</h2>
+                <p class="text-xs text-slate-500">Real-time public grievance redressal & municipal SLA tracking</p>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <!-- Live Notification Bell & Dropdown -->
+                <div class="relative">
+                    <button type="button" onclick="toggleNotifications()" class="w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center relative transition-colors" title="Live Alerts">
+                        <i class="fa-solid fa-bell"></i>
+                        <span id="notifBadge" class="hidden absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+                    </button>
+
+                    <div id="notifDropdown" class="hidden absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden z-50">
+                        <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between">
+                            <span class="text-xs font-bold"><i class="fa-solid fa-bolt text-amber-400 mr-1.5"></i>Live Civic Alerts</span>
+                            <button type="button" onclick="markNotificationsRead()" class="text-[11px] text-blue-300 hover:underline">Mark all read</button>
+                        </div>
+                        <div id="notifList" class="max-h-72 overflow-y-auto divide-y divide-slate-100 text-xs">
+                            <div class="p-4 text-center text-slate-400">No new alerts</div>
+                        </div>
+                    </div>
+                </div>
+
+                <span class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> BBMP Grid Online
+                </span>
+            </div>
+        </header>
+
+        <!-- Dynamic Tab Container -->
+        <div class="flex-1 overflow-y-auto p-6 space-y-6">
+
+            <!-- ACTION REQUIRED BANNER: PENDING CITIZEN VERIFICATION -->
+            <div id="verificationAlertBanner" class="hidden bg-emerald-900 text-white rounded-xl p-4 shadow-lg border border-emerald-700 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-lg shrink-0">
+                        <i class="fa-solid fa-camera-retro"></i>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-bold">Officer Uploaded Completion Proof — Your Verification Required!</h4>
+                        <p class="text-xs text-emerald-200 mt-0.5" id="verificationBannerText">A field officer marked your issue resolved. Inspect the "After" photo before we close the ticket.</p>
+                    </div>
+                </div>
+                <button id="bannerVerifyBtn" class="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold rounded-lg shadow transition-all">
+                    Inspect Before vs. After
+                </button>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- TAB 1: OVERVIEW, LIVE MAP & REPORT FORM    -->
+            <!-- ========================================== -->
+            <div id="tab-overview" class="space-y-6">
+                
+                <!-- KPI Metric Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                    <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200 flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">My Reports</p>
+                            <p class="text-2xl font-bold text-slate-800 mt-1" id="statTotal">0</p>
+                            <p class="text-xs text-slate-500 mt-1">Total tickets filed</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-folder-open"></i>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200 flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Active / Pending</p>
+                            <p class="text-2xl font-bold text-amber-600 mt-1" id="statProgress">0</p>
+                            <p class="text-xs text-slate-500 mt-1">Under SLA timeline</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-clock-rotate-left"></i>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200 flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Verified Resolved</p>
+                            <p class="text-2xl font-bold text-emerald-600 mt-1" id="statResolved">0</p>
+                            <p class="text-xs text-slate-500 mt-1">Citizen-confirmed fixes</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-check-double"></i>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200 flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">City Issues</p>
+                            <p class="text-2xl font-bold text-indigo-600 mt-1" id="statCommunity">0</p>
+                            <p class="text-xs text-slate-500 mt-1">Active on Live Map</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-map-pin"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Interactive Grid -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    
+                    <!-- Left 2 Columns: Map + Grievance Form -->
+                    <div class="lg:col-span-2 space-y-6">
+                        
+                        <!-- Interactive OpenStreetMap Card -->
+                        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                            <div class="p-4 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <h3 class="font-bold text-slate-800 text-sm flex items-center">
+                                        <i class="fa-solid fa-earth-asia text-blue-600 mr-2"></i>
+                                        <span>Interactive Bengaluru Civic Map (OpenStreetMap)</span>
+                                    </h3>
+                                    <p class="text-xs text-slate-500">Click anywhere on the map to pin coordinates & scan for nearby duplicates</p>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <select id="mapFilter" onchange="renderMapMarkers()" class="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-medium text-slate-700 focus:outline-none">
+                                        <option value="ALL">All Categories</option>
+                                        <option value="Roads">Roads & Potholes</option>
+                                        <option value="Sanitation">Garbage & Sanitation</option>
+                                        <option value="Water">Water & Drainage</option>
+                                        <option value="Electricity">Streetlights</option>
+                                        <option value="Infrastructure">Infrastructure</option>
+                                    </select>
+                                    <button type="button" onclick="useMyGPS()" class="text-xs bg-blue-600 hover:bg-blue-700 text-white font-medium px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1">
+                                        <i class="fa-solid fa-location-crosshairs"></i> <span>Use My GPS</span>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div id="map" style="height: 350px; width: 100%; z-index: 1;"></div>
+                            
+                            <div class="px-4 py-2.5 bg-slate-900 text-slate-300 text-xs flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-4">
+                                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-red-500 inline-block"></span> Pending</span>
+                                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span> In Progress</span>
+                                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> Resolved</span>
+                                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block"></span> Your New Pin</span>
+                                </div>
+                                <span id="coordReadout" class="font-mono text-amber-400">No coordinates pinned yet</span>
+                            </div>
+                        </div>
+
+                        <!-- 100-Meter Geo-Proximity Duplicate Warning Banner -->
+                        <div id="duplicateWarningBox" class="hidden bg-amber-50 border-l-4 border-amber-500 rounded-xl p-4 shadow-sm">
+                            <div class="flex items-start justify-between gap-4">
+                                <div class="flex items-start gap-3">
+                                    <i class="fa-solid fa-triangle-exclamation text-amber-600 text-lg mt-0.5"></i>
+                                    <div>
+                                        <h4 class="text-sm font-bold text-amber-900">Nearby Active Issue Detected (<span id="dupDistance">0</span>m away)</h4>
+                                        <p class="text-xs text-amber-800 mt-1" id="dupSummary">An active complaint already exists at this spot.</p>
+                                    </div>
+                                </div>
+                                <button type="button" id="dupUpvoteBtn" class="shrink-0 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-lg transition-colors">
+                                    <i class="fa-solid fa-thumbs-up mr-1"></i> Support Existing
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Lodge Grievance Form -->
+                        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                            <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                                <h3 class="font-bold text-slate-800"><i class="fa-solid fa-pen-to-square text-blue-600 mr-2"></i><span>Register Official Civic Grievance</span></h3>
+                                <span id="smartHintBadge" class="hidden text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200"></span>
+                            </div>
+                            
+                            <form id="complaintForm" class="space-y-4">
+                                <input type="hidden" id="latitude">
+                                <input type="hidden" id="longitude">
+
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <div>
+                                        <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Category *</label>
+                                        <select id="category" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                            <option value="" disabled selected>Select issue type...</option>
+                                            <option value="Roads">Roads / Potholes</option>
+                                            <option value="Sanitation">Garbage / Sanitation</option>
+                                            <option value="Water">Water / Blocked Drain</option>
+                                            <option value="Electricity">Streetlight / Power</option>
+                                            <option value="Infrastructure">Footpath / Public Asset</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Municipal Ward *</label>
+                                        <select id="ward" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                            <option value="Ward 23 - Nagawara">Ward 23 - Nagawara</option>
+                                            <option value="Ward 95 - Shivajinagar">Ward 95 - Shivajinagar</option>
+                                            <option value="Ward 150 - Bellandur">Ward 150 - Bellandur</option>
+                                            <option value="Ward 174 - HSR Layout">Ward 174 - HSR Layout</option>
+                                            <option value="Ward 80 - Hoysala Nagar">Ward 80 - Hoysala Nagar</option>
+                                            <option value="Ward 148 - Ejipura">Ward 148 - Ejipura</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Issue Title *</label>
+                                        <input type="text" id="title" oninput="analyzeKeywords()" required placeholder="e.g., Deep pothole near Metro Pillar 42" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+                                    <div class="md:col-span-7">
+                                        <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Detailed Description & Landmarks *</label>
+                                        <textarea id="description" rows="4" oninput="analyzeKeywords()" required placeholder="Describe the severity, exact landmark, and any safety hazard..." class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"></textarea>
+                                    </div>
+
+                                    <!-- Dual Mode Evidence Capture Box -->
+                                    <div class="md:col-span-5">
+                                        <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Photographic Evidence</label>
+                                        <div class="border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 p-3 flex flex-col justify-between min-h-[112px]">
+                                            <div id="previewWrapper" class="hidden relative mb-2">
+                                                <img id="photoPreview" class="w-full h-24 object-cover rounded-lg border border-slate-200" alt="Evidence preview">
+                                                <span id="captureModeBadge" class="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded bg-slate-900/80 text-white text-[10px] font-semibold"></span>
+                                                <button type="button" onclick="clearEvidencePhoto()" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-red-600 text-white text-xs flex items-center justify-center shadow hover:bg-red-700" title="Remove photo">
+                                                    <i class="fa-solid fa-xmark"></i>
+                                                </button>
+                                            </div>
+
+                                            <div class="grid grid-cols-2 gap-2">
+                                                <button type="button" onclick="document.getElementById('evidencePhoto').click()" class="py-2 px-2.5 rounded-lg bg-white hover:bg-blue-50 border border-slate-300 hover:border-blue-400 text-slate-700 hover:text-blue-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-sm">
+                                                    <i class="fa-solid fa-folder-open text-blue-600"></i> Upload File
+                                                </button>
+                                                <button type="button" onclick="openLiveCamera()" class="py-2 px-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-sm">
+                                                    <i class="fa-solid fa-camera text-emerald-400"></i> Open Camera
+                                                </button>
+                                            </div>
+                                            <p class="text-[10px] text-center text-slate-400 mt-1.5">Camera mode auto-stamps GPS & time</p>
+                                            <input type="file" id="evidencePhoto" accept="image/png, image/jpeg, image/webp" class="hidden">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div id="formAlert" class="hidden p-3 rounded-lg text-xs font-semibold"></div>
+
+                                <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+                                    <span id="locationStatus" class="text-xs font-semibold text-amber-600 flex items-center">
+                                        <i class="fa-solid fa-circle-exclamation mr-1.5"></i> Please click on the map above to pin the issue location
+                                    </span>
+                                    <button type="submit" id="submitBtn" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg shadow-sm transition-all">
+                                        <span>Submit Grievance</span> <i class="fa-solid fa-paper-plane ml-1.5"></i>
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Live Lifecycle Tracker & Analytics -->
+                    <div class="space-y-6">
+                        
+                        <!-- Live Complaint Lifecycle Stepper -->
+                        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="font-bold text-slate-800 text-sm"><i class="fa-solid fa-timeline text-blue-600 mr-2"></i><span>Live Resolution Tracker</span></h3>
+                                <span id="trackPriorityBadge" class="hidden text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700">Medium</span>
+                            </div>
+
+                            <div id="trackerContainer" class="hidden">
+                                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 mb-4 space-y-1.5">
+                                    <div class="flex items-center justify-between">
+                                        <p class="text-xs font-mono text-blue-600 font-bold" id="trackId">#NAG-0000</p>
+                                        <span id="trackSlaChip" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700">SLA Active</span>
+                                    </div>
+                                    <p class="text-sm font-bold text-slate-800" id="trackTitle">Issue Title</p>
+                                    <p class="text-xs text-slate-500" id="trackWard">Ward</p>
+                                    <img id="trackImage" class="hidden mt-2 w-full h-28 object-cover rounded-md border border-slate-200" alt="Uploaded evidence">
+                                    <div class="pt-2 flex justify-end">
+                                        <button type="button" id="openReceiptBtn" class="text-[11px] font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1">
+                                            <i class="fa-solid fa-file-invoice"></i> Official Acknowledgement Slip
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <button id="trackerVerifyBtn" class="hidden w-full mb-4 py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow transition-all">
+                                    <i class="fa-solid fa-scale-balanced mr-1.5"></i> Verify Officer Resolution Now
+                                </button>
+
+                                <div class="relative pl-6 space-y-5 before:content-[''] before:absolute before:left-2 before:top-1.5 before:bottom-1.5 before:w-0.5 before:bg-slate-200">
+                                    <div class="relative">
+                                        <span class="absolute -left-[22px] top-0.5 w-3.5 h-3.5 rounded-full bg-blue-600 ring-4 ring-blue-100"></span>
+                                        <p class="text-xs font-bold text-slate-800">1. Grievance Registered</p>
+                                        <p class="text-[11px] text-slate-500" id="trackDate">Submitted</p>
+                                    </div>
+                                    <div class="relative">
+                                        <span id="step2Dot" class="absolute -left-[22px] top-0.5 w-3.5 h-3.5 rounded-full bg-slate-300"></span>
+                                        <p class="text-xs font-bold text-slate-700">2. Admin Verification & Routing</p>
+                                        <p class="text-[11px] text-slate-500" id="step2Text">Queued for Zonal Admin review</p>
+                                    </div>
+                                    <div class="relative">
+                                        <span id="step3Dot" class="absolute -left-[22px] top-0.5 w-3.5 h-3.5 rounded-full bg-slate-300"></span>
+                                        <p class="text-xs font-bold text-slate-700">3. Field Officer Execution</p>
+                                        <p class="text-[11px] text-slate-500" id="step3Text">Awaiting on-ground repair</p>
+                                    </div>
+                                    <div class="relative">
+                                        <span id="step4Dot" class="absolute -left-[22px] top-0.5 w-3.5 h-3.5 rounded-full bg-slate-300"></span>
+                                        <p class="text-xs font-bold text-slate-700">4. Citizen Verified Closure</p>
+                                        <p class="text-[11px] text-slate-500" id="step4Text">Closed only after citizen sign-off</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="noTracker" class="text-center py-8 text-slate-400 text-xs">
+                                <i class="fa-solid fa-clipboard-check text-3xl mb-2 block text-slate-300"></i>
+                                Submit your first grievance to activate live SLA tracking.
+                            </div>
+                        </div>
+
+                        <!-- Category Distribution Chart -->
+                        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                            <h3 class="font-bold text-slate-800 text-sm mb-1"><i class="fa-solid fa-chart-pie text-blue-600 mr-2"></i>City-Wide Issue Breakdown</h3>
+                            <p class="text-xs text-slate-500 mb-4">Live distribution of reported civic problems</p>
+                            <div class="relative h-48 w-full">
+                                <canvas id="wardChart"></canvas>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- TAB 2: MY GRIEVANCES HISTORY               -->
+            <!-- ========================================== -->
+            <div id="tab-my-grievances" class="hidden">
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-5 border-b border-slate-200 flex items-center justify-between">
+                        <div>
+                            <h3 class="font-bold text-slate-800">My Submitted Grievances</h3>
+                            <p class="text-xs text-slate-500">Click "Track" on any row to load its full timeline, or download your official receipt</p>
+                        </div>
+                        <button onclick="switchTab('overview')" class="px-3 py-1.5 bg-blue-600 text-white text-xs font-semibold rounded-lg hover:bg-blue-700">
+                            + New Report
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
+                                    <th class="py-3 px-4">Ticket ID</th>
+                                    <th class="py-3 px-4">Before / After</th>
+                                    <th class="py-3 px-4">Title & Ward</th>
+                                    <th class="py-3 px-4">Assigned Officer</th>
+                                    <th class="py-3 px-4">Status & SLA</th>
+                                    <th class="py-3 px-4">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="myGrievancesTableBody" class="divide-y divide-slate-200 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- TAB 3: COMMUNITY BOARD & WARD SCORECARD    -->
+            <!-- ========================================== -->
+            <div id="tab-community" class="hidden space-y-6">
+                
+                <!-- Public Ward Accountability Scorecard -->
+                <div class="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h3 class="font-bold text-slate-800 text-base"><i class="fa-solid fa-ranking-star text-amber-500 mr-2"></i>Public Ward Accountability Leaderboard</h3>
+                            <p class="text-xs text-slate-500">Transparent municipal resolution rates across Bengaluru wards</p>
+                        </div>
+                    </div>
+                    <div id="wardLeaderboardContainer" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+                </div>
+
+                <!-- Community Upvote Feed -->
+                <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+                    <h3 class="font-bold text-slate-800">Community Accountability Board</h3>
+                    <p class="text-xs text-slate-500">Support existing neighborhood issues instead of filing duplicates. High-support tickets get prioritized.</p>
+                </div>
+                <div id="communityCardsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- ========================================================== -->
+    <!-- MODAL 1: LIVE WEBRTC CAMERA CAPTURE (WITH GEO WATERMARK)   -->
+    <!-- ========================================================== -->
+    <div id="cameraModal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl">
+            <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+                <span class="text-sm font-bold text-white flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping"></span> Live Civic Evidence Camera
+                </span>
+                <button type="button" onclick="closeLiveCamera()" class="text-slate-400 hover:text-white text-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="relative bg-black aspect-video flex items-center justify-center overflow-hidden">
+                <video id="cameraVideo" autoplay playsinline class="w-full h-full object-cover"></video>
+                <div class="absolute bottom-2 left-2 right-2 px-3 py-1.5 rounded bg-black/70 text-[11px] font-mono text-emerald-400 flex justify-between">
+                    <span id="camGpsStamp">GPS: Detecting...</span>
+                    <span>NAGARASETU LIVE</span>
+                </div>
+            </div>
+
+            <div class="p-4 bg-slate-950 flex items-center justify-between gap-3">
+                <button type="button" onclick="closeLiveCamera()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">
+                    Cancel
+                </button>
+                <button type="button" onclick="captureCameraSnapshot()" class="px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-extrabold shadow-lg flex items-center gap-2">
+                    <i class="fa-solid fa-camera"></i> Capture Geo-Stamped Photo
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL 2: CITIZEN BEFORE vs. AFTER RESOLUTION VERIFICATION  -->
+    <!-- ========================================================== -->
+    <div id="verifyModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl border border-slate-200">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <div>
+                    <span class="text-[11px] font-mono text-emerald-400 uppercase font-bold" id="verModalId">#NAG-0000</span>
+                    <h3 class="text-base font-bold" id="verModalTitle">Verify Civic Resolution</h3>
+                </div>
+                <button type="button" onclick="closeVerifyModal()" class="text-slate-400 hover:text-white text-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="border border-slate-200 rounded-xl p-3 bg-slate-50">
+                        <span class="text-[11px] font-bold uppercase text-red-600 block mb-2">Before (Your Report)</span>
+                        <img id="verBeforeImg" class="w-full h-44 object-cover rounded-lg bg-slate-200" alt="Before evidence">
+                    </div>
+                    <div class="border border-emerald-200 rounded-xl p-3 bg-emerald-50/40">
+                        <span class="text-[11px] font-bold uppercase text-emerald-700 block mb-2">After (Officer Proof)</span>
+                        <img id="verAfterImg" class="w-full h-44 object-cover rounded-lg bg-slate-200" alt="After evidence">
+                    </div>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-slate-100 border border-slate-200 text-xs">
+                    <p class="font-bold text-slate-700">Field Officer Remarks:</p>
+                    <p class="text-slate-600 mt-1" id="verOfficerRemarks">Work completed.</p>
+                </div>
+
+                <div id="disputeInputSection" class="hidden space-y-2">
+                    <label class="block text-xs font-bold text-red-700">Why are you disputing this resolution? *</label>
+                    <textarea id="disputeReasonInput" rows="2" placeholder="e.g., Only half the pothole was filled, or debris was left on the footpath..." class="w-full px-3 py-2 border border-red-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-red-500"></textarea>
+                    <button type="button" onclick="submitVerification('dispute')" class="w-full py-2.5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-lg">
+                        Submit Dispute & Escalate Ticket to Admin
+                    </button>
+                </div>
+
+                <div id="verifyActionButtons" class="grid grid-cols-2 gap-3 pt-2">
+                    <button type="button" onclick="document.getElementById('disputeInputSection').classList.remove('hidden')" class="py-2.5 px-4 rounded-xl border-2 border-red-200 hover:bg-red-50 text-red-700 text-xs font-bold transition-colors">
+                        <i class="fa-solid fa-rotate-left mr-1"></i> Work Incomplete — Dispute
+                    </button>
+                    <button type="button" onclick="submitVerification('confirm')" class="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow transition-colors">
+                        <i class="fa-solid fa-circle-check mr-1"></i> Confirm Fixed & Close Ticket
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL 3: OFFICIAL GRIEVANCE ACKNOWLEDGEMENT RECEIPT        -->
+    <!-- ========================================================== -->
+    <div id="receiptModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200">
+            <div class="p-6 bg-slate-900 text-white flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <svg class="w-9 h-9" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="64" height="64" rx="16" fill="#0F172A" stroke="#334155" stroke-width="2"/>
+                        <rect x="20" y="26" width="5" height="18" rx="2.5" fill="#3B82F6"/>
+                        <rect x="29.5" y="18" width="5" height="26" rx="2.5" fill="#60A5FA"/>
+                        <rect x="39" y="24" width="5" height="20" rx="2.5" fill="#3B82F6"/>
+                        <path d="M12 44C18 31 46 31 52 44" stroke="#F59E0B" stroke-width="3.5" stroke-linecap="round"/>
+                        <line x1="10" y1="45" x2="54" y2="45" stroke="#94A3B8" stroke-width="2.5" stroke-linecap="round"/>
+                        <circle cx="32" cy="33.5" r="3.5" fill="#10B981" stroke="#0F172A" stroke-width="1.5"/>
+                    </svg>
+                    <div>
+                        <h3 class="text-base font-bold leading-none">NagaraSetu</h3>
+                        <p class="text-[10px] text-blue-400 mt-1">Official Civic Acknowledgement Slip</p>
+                    </div>
+                </div>
+                <button type="button" onclick="document.getElementById('receiptModal').classList.add('hidden')" class="text-slate-400 hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-3 text-xs" id="receiptBody"></div>
+
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+                <span class="text-[10px] font-semibold text-slate-500">Your City. Your Voice. Our Responsibility.</span>
+                <button type="button" onclick="window.print()" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">
+                    <i class="fa-solid fa-print mr-1"></i> Print / Save PDF
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. AUTHENTICATION GUARD ---
+        const token = localStorage.getItem('nagarasetu_token');
+        const userStr = localStorage.getItem('nagarasetu_user');
+
+        if (!token || !userStr) {
+            window.location.href = '/login.html';
+        }
+
+        const user = JSON.parse(userStr || '{}');
+        document.getElementById('sidebarName').textContent = user.full_name || 'Citizen';
+        document.getElementById('userInitial').textContent = (user.full_name || 'C').charAt(0).toUpperCase();
+
+        function logout() {
+            localStorage.removeItem('nagarasetu_token');
+            localStorage.removeItem('nagarasetu_user');
+            window.location.href = '/login.html';
+        }
+
+        const jsonHeaders = {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+        };
+
+        // --- 2. TAB NAVIGATION ---
+        function switchTab(tabName) {
+            ['overview', 'my-grievances', 'community'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`nav-${t}`);
+                btn.classList.remove('bg-blue-600', 'text-white');
+                btn.classList.add('hover:bg-slate-800');
+            });
+
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`nav-${tabName}`);
+            activeBtn.classList.add('bg-blue-600', 'text-white');
+
+            if (tabName === 'overview' && map) {
+                setTimeout(() => map.invalidateSize(), 150);
+            }
+        }
+
+        // --- 3. LIVE NOTIFICATIONS ENGINE ---
+        function toggleNotifications() {
+            document.getElementById('notifDropdown').classList.toggle('hidden');
+        }
+
+        function markNotificationsRead() {
+            localStorage.setItem(`nagarasetu_notif_seen_${user.id}`, Date.now().toString());
+            document.getElementById('notifBadge').classList.add('hidden');
+        }
+
+        function buildNotifications(complaints) {
+            const alerts = [];
+            complaints.forEach(c => {
+                const code = `#NAG-${c.id.toString().padStart(4, '0')}`;
+                if (c.status === 'Pending Verification') {
+                    alerts.push({ icon: 'fa-camera-retro text-emerald-600', text: `${code} ("${c.title}") has completion proof ready for your sign-off!`, time: c.updated_at });
+                } else if (c.is_escalated === 1 && c.status !== 'Resolved') {
+                    alerts.push({ icon: 'fa-triangle-exclamation text-red-600', text: `${code} exceeded its SLA deadline and was auto-escalated to Zonal Command.`, time: c.escalated_at || c.updated_at });
+                } else if (c.status === 'In Progress') {
+                    alerts.push({ icon: 'fa-helmet-safety text-amber-600', text: `Field work started on ${code} by ${c.officer_name || 'assigned engineer'}.`, time: c.updated_at });
+                } else if (c.status === 'Assigned') {
+                    alerts.push({ icon: 'fa-user-check text-blue-600', text: `${code} verified and routed to ${c.officer_name || 'Ward Engineering Cell'}.`, time: c.updated_at });
+                } else if (c.status === 'Rejected') {
+                    alerts.push({ icon: 'fa-ban text-red-600', text: `${code} was closed/rejected: ${c.officer_remarks || 'See audit log'}.`, time: c.updated_at });
+                }
+            });
+
+            const listEl = document.getElementById('notifList');
+            const badgeEl = document.getElementById('notifBadge');
+
+            if (alerts.length === 0) {
+                listEl.innerHTML = `<div class="p-4 text-center text-slate-400">All tickets up to date. No new alerts.</div>`;
+                badgeEl.classList.add('hidden');
+                return;
+            }
+
+            listEl.innerHTML = alerts.map(a => `
+                <div class="p-3 hover:bg-slate-50 flex items-start gap-2.5">
+                    <i class="fa-solid ${a.icon} mt-0.5"></i>
+                    <div>
+                        <p class="text-slate-700 font-medium leading-snug">${a.text}</p>
+                        <p class="text-[10px] text-slate-400 mt-1">${new Date(a.time).toLocaleString()}</p>
+                    </div>
+                </div>
+            `).join('');
+
+            badgeEl.textContent = alerts.length;
+            badgeEl.classList.remove('hidden');
+        }
+
+        // --- 4. SMART KEYWORD CATEGORY SUGGESTER ---
+        function analyzeKeywords() {
+            const text = `${document.getElementById('title').value} ${document.getElementById('description').value}`.toLowerCase();
+            const catSelect = document.getElementById('category');
+            const hintBadge = document.getElementById('smartHintBadge');
+
+            let suggested = '';
+            if (text.includes('pothole') || text.includes('asphalt') || text.includes('road')) suggested = 'Roads';
+            else if (text.includes('garbage') || text.includes('trash') || text.includes('waste') || text.includes('smell')) suggested = 'Sanitation';
+            else if (text.includes('water') || text.includes('pipe') || text.includes('drain') || text.includes('sewage')) suggested = 'Water';
+            else if (text.includes('light') || text.includes('wire') || text.includes('pole') || text.includes('dark')) suggested = 'Electricity';
+
+            if (suggested && !catSelect.value) {
+                catSelect.value = suggested;
+                hintBadge.textContent = `Auto-categorized: ${suggested}`;
+                hintBadge.classList.remove('hidden');
+            }
+        }
+
+        // --- 5. DUAL EVIDENCE HANDLER (DEVICE FILE + LIVE WEBRTC CAMERA) ---
+        let selectedEvidenceFile = null;
+        let activeCameraStream = null;
+
+        const evidenceInput = document.getElementById('evidencePhoto');
+        const previewWrapper = document.getElementById('previewWrapper');
+        const photoPreview = document.getElementById('photoPreview');
+        const captureModeBadge = document.getElementById('captureModeBadge');
+
+        function setEvidencePreview(file, modeLabel) {
+            selectedEvidenceFile = file;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                photoPreview.src = e.target.result;
+                captureModeBadge.textContent = modeLabel;
+                previewWrapper.classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearEvidencePhoto() {
+            selectedEvidenceFile = null;
+            evidenceInput.value = '';
+            previewWrapper.classList.add('hidden');
+        }
+
+        evidenceInput.addEventListener('change', function() {
+            if (this.files && this.files[0]) {
+                setEvidencePreview(this.files[0], 'Device Upload');
+            }
+        });
+
+        async function openLiveCamera() {
+    const modal = document.getElementById('cameraModal');
+    const video = document.getElementById('cameraVideo');
+    const lat = document.getElementById('latitude').value || '12.971600';
+    const lng = document.getElementById('longitude').value || '77.594600';
+    document.getElementById('camGpsStamp').textContent = `GPS: ${lat}, ${lng}`;
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        evidenceInput.setAttribute('capture', 'environment');
+        evidenceInput.click();
+        return;
+    }
+
+    try {
+        try {
+            activeCameraStream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: { ideal: 'environment' } },
+                audio: false
+            });
+        } catch (constraintErr) {
+            activeCameraStream = await navigator.mediaDevices.getUserMedia({
+                video: true,
+                audio: false
+            });
+        }
+        video.srcObject = activeCameraStream;
+        await video.play();
+        modal.classList.remove('hidden');
+    } catch (err) {
+        console.error('Webcam error:', err.name, err.message);
+        alert(`Webcam error (${err.name}): ${err.message}. Opening file picker instead.`);
+        evidenceInput.click();
+    }
+}
+
+        function closeLiveCamera() {
+            if (activeCameraStream) {
+                activeCameraStream.getTracks().forEach(track => track.stop());
+                activeCameraStream = null;
+            }
+            document.getElementById('cameraModal').classList.add('hidden');
+        }
+
+        function captureCameraSnapshot() {
+            const video = document.getElementById('cameraVideo');
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth || 640;
+            canvas.height = video.videoHeight || 480;
+
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            const lat = document.getElementById('latitude').value || '12.9716';
+            const lng = document.getElementById('longitude').value || '77.5946';
+            const stamp = `NagaraSetu Geo-Verified • ${lat}, ${lng} • ${new Date().toLocaleString()}`;
+
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+            ctx.fillRect(0, canvas.height - 32, canvas.width, 32);
+            ctx.fillStyle = '#34d399';
+            ctx.font = 'bold 13px monospace';
+            ctx.fillText(stamp, 12, canvas.height - 11);
+
+            canvas.toBlob((blob) => {
+                const capturedFile = new File([blob], `camera-geo-${Date.now()}.jpg`, { type: 'image/jpeg' });
+                setEvidencePreview(capturedFile, 'Live Geo-Camera');
+                closeLiveCamera();
+            }, 'image/jpeg', 0.9);
+        }
+
+        // --- 6. OPENSTREETMAP & 100M DUPLICATE DETECTOR ---
+        const map = L.map('map').setView([12.9716, 77.5946], 12);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+        setTimeout(() => map.invalidateSize(), 200);
+
+        function createPinIcon(colorClass, iconClass) {
+            return L.divIcon({
+                className: '',
+                html: `<div class="custom-pin ${colorClass}"><i class="fa-solid ${iconClass}"></i></div>`,
+                iconSize: [30, 42],
+                iconAnchor: [15, 42],
+                popupAnchor: [0, -36]
+            });
+        }
+
+        let userPinMarker = null;
+        let communityMarkersLayer = L.layerGroup().addTo(map);
+        let cachedCommunityComplaints = [];
+        let myComplaintsCache = [];
+        let wardChartInstance = null;
+
+        function getDistanceMeters(lat1, lon1, lat2, lon2) {
+            const R = 6371000;
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                      Math.sin(dLon/2) * Math.sin(dLon/2);
+            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        }
+
+        function checkNearbyDuplicates(lat, lng) {
+            const dupBox = document.getElementById('duplicateWarningBox');
+            let closest = null;
+            let minDist = 100;
+
+            cachedCommunityComplaints.forEach(c => {
+                if (c.status === 'Resolved' || c.status === 'Rejected') return;
+                const d = getDistanceMeters(lat, lng, Number(c.latitude), Number(c.longitude));
+                if (d <= minDist) {
+                    minDist = d;
+                    closest = c;
+                }
+            });
+
+            if (closest) {
+                document.getElementById('dupDistance').textContent = Math.round(minDist);
+                document.getElementById('dupSummary').innerHTML = `<b>#NAG-${closest.id.toString().padStart(4, '0')} (${closest.category}):</b> "${closest.title}" is already active here with ${closest.upvotes || 1} citizen vote(s).`;
+                document.getElementById('dupUpvoteBtn').onclick = () => upvoteIssue(closest.id);
+                dupBox.classList.remove('hidden');
+            } else {
+                dupBox.classList.add('hidden');
+            }
+        }
+
+        function setPinCoordinates(lat, lng) {
+            const fixedLat = Number(lat).toFixed(6);
+            const fixedLng = Number(lng).toFixed(6);
+
+            document.getElementById('latitude').value = fixedLat;
+            document.getElementById('longitude').value = fixedLng;
+            document.getElementById('coordReadout').textContent = `Pinned: ${fixedLat}, ${fixedLng}`;
+
+            const statusEl = document.getElementById('locationStatus');
+            statusEl.innerHTML = `<i class="fa-solid fa-circle-check mr-1.5"></i> GPS coordinates locked (${fixedLat}, ${fixedLng})`;
+            statusEl.className = 'text-xs font-semibold text-emerald-600 flex items-center';
+
+            if (userPinMarker) {
+                userPinMarker.setLatLng([lat, lng]);
+            } else {
+                userPinMarker = L.marker([lat, lng], {
+                    icon: createPinIcon('pin-user', 'fa-crosshairs'),
+                    zIndexOffset: 1000
+                }).addTo(map);
+            }
+            userPinMarker.bindPopup('<b>New Grievance Location</b><br>Ready for submission').openPopup();
+            checkNearbyDuplicates(Number(fixedLat), Number(fixedLng));
+        }
+
+        map.on('click', (e) => setPinCoordinates(e.latlng.lat, e.latlng.lng));
+
+        function useMyGPS() {
+            if (!navigator.geolocation) {
+                alert("Geolocation is not supported by your browser.");
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    map.setView([pos.coords.latitude, pos.coords.longitude], 16);
+                    setPinCoordinates(pos.coords.latitude, pos.coords.longitude);
+                },
+                () => {
+                    map.setView([12.9756, 77.6066], 15);
+                    setPinCoordinates(12.9756, 77.6066);
+                }
+            );
+        }
+
+        function renderMapMarkers() {
+            communityMarkersLayer.clearLayers();
+            const selectedFilter = document.getElementById('mapFilter').value;
+
+            cachedCommunityComplaints.forEach(c => {
+                if (selectedFilter !== 'ALL' && c.category !== selectedFilter) return;
+
+                let pinColor = 'pin-pending';
+                if (['Assigned', 'In Progress', 'Pending Verification', 'Disputed'].includes(c.status)) pinColor = 'pin-progress';
+                if (c.status === 'Resolved') pinColor = 'pin-resolved';
+
+                const imgHtml = c.image_url 
+                    ? `<img src="${c.image_url}" style="width:100%; height:90px; object-fit:cover; border-radius:6px; margin:6px 0;" />` 
+                    : '';
+
+                const marker = L.marker([c.latitude, c.longitude], {
+                    icon: createPinIcon(pinColor, 'fa-exclamation')
+                });
+
+                marker.bindPopup(`
+                    <div style="min-width: 190px;">
+                        <span style="font-size:10px; font-weight:bold; text-transform:uppercase; color:#2563eb;">${c.category} • #NAG-${c.id.toString().padStart(4, '0')}</span>
+                        <h4 style="font-weight:bold; margin: 2px 0;">${c.title}</h4>
+                        ${imgHtml}
+                        <p style="font-size:11px; color:#475569; margin: 4px 0;">${c.description}</p>
+                        <div style="font-size:11px; margin-top:6px; display:flex; justify-content:space-between;">
+                            <b>Status: ${c.status}</b>
+                            <span>👍 ${c.upvotes || 1}</span>
+                        </div>
+                    </div>
+                `);
+                communityMarkersLayer.addLayer(marker);
+            });
+        }
+
+        // --- 7. LIVE TRACKER & OFFICIAL RECEIPT RENDERERS ---
+        function formatSlaStatus(c) {
+            if (c.status === 'Resolved') return { label: 'Verified Closed', cls: 'bg-emerald-100 text-emerald-700' };
+            if (c.status === 'Rejected') return { label: 'Rejected', cls: 'bg-slate-200 text-slate-600' };
+            if (c.is_escalated === 1) return { label: '🚨 SLA Escalated', cls: 'bg-red-100 text-red-700' };
+            if (!c.deadline_at) return { label: 'SLA Active', cls: 'bg-blue-100 text-blue-700' };
+
+            const hrsLeft = Math.round((new Date(c.deadline_at) - new Date()) / 3600000);
+            if (hrsLeft <= 0) return { label: '🚨 SLA Breached', cls: 'bg-red-100 text-red-700' };
+            return { label: `⏳ ${hrsLeft}h left`, cls: 'bg-amber-100 text-amber-800' };
+        }
+
+        function renderTrackerForTicket(ticket) {
+            if (!ticket) return;
+            document.getElementById('noTracker').classList.add('hidden');
+            document.getElementById('trackerContainer').classList.remove('hidden');
+
+            const badge = document.getElementById('trackPriorityBadge');
+            badge.classList.remove('hidden');
+            badge.textContent = `${ticket.priority || 'Medium'} Priority`;
+
+            const sla = formatSlaStatus(ticket);
+            const slaChip = document.getElementById('trackSlaChip');
+            slaChip.textContent = sla.label;
+            slaChip.className = `text-[10px] font-bold px-2 py-0.5 rounded ${sla.cls}`;
+
+            document.getElementById('trackId').textContent = `#NAG-${ticket.id.toString().padStart(4, '0')} • ${ticket.category}`;
+            document.getElementById('trackTitle').textContent = ticket.title;
+            document.getElementById('trackWard').textContent = ticket.ward || 'Bengaluru Urban';
+            document.getElementById('trackDate').textContent = `Logged on ${new Date(ticket.created_at).toLocaleString()}`;
+            document.getElementById('openReceiptBtn').onclick = () => openReceiptModal(ticket.id);
+
+            const trackImg = document.getElementById('trackImage');
+            if (ticket.image_url) {
+                trackImg.src = ticket.image_url;
+                trackImg.classList.remove('hidden');
+            } else {
+                trackImg.classList.add('hidden');
+            }
+
+            const trackerVerifyBtn = document.getElementById('trackerVerifyBtn');
+            if (ticket.status === 'Pending Verification') {
+                trackerVerifyBtn.classList.remove('hidden');
+                trackerVerifyBtn.onclick = () => openVerifyModal(ticket.id);
+            } else {
+                trackerVerifyBtn.classList.add('hidden');
+            }
+
+            // Reset step dots
+            document.getElementById('step2Dot').className = 'absolute -left-[22px] top-0.5 w-3.5 h-3.5 rounded-full bg-slate-300';
+            document.getElementById('step2Text').textContent = 'Queued for Zonal Admin review';
+            document.getElementById('step3Dot').className = 'absolute -left-[22px] top-0.5 w-3.5 h-3.5 rounded-full bg-slate-300';
+            document.getElementById('step3Text').textContent = 'Awaiting on-ground repair';
+            document.getElementById('step4Dot').className = 'absolute -left-[22px] top-0.5 w-3.5 h-3.5 rounded-full bg-slate-300';
+            document.getElementById('step4Text').textContent = 'Closed only after citizen sign-off';
+
+            if (['Assigned', 'In Progress', 'Pending Verification', 'Disputed', 'Resolved'].includes(ticket.status)) {
+                document.getElementById('step2Dot').className = 'absolute -left-[22px] top-0.5 w-3.5 h-3.5 rounded-full bg-blue-600 ring-4 ring-blue-100';
+                document.getElementById('step2Text').textContent = ticket.officer_name ? `Assigned to ${ticket.officer_name}` : 'Verified & routed to Ward Engineering Cell';
+            }
+            if (['In Progress', 'Pending Verification', 'Disputed', 'Resolved'].includes(ticket.status)) {
+                document.getElementById('step3Dot').className = 'absolute -left-[22px] top-0.5 w-3.5 h-3.5 rounded-full bg-amber-500 ring-4 ring-amber-100';
+                document.getElementById('step3Text').textContent = ticket.officer_remarks || 'Field officer working on resolution';
+            }
+            if (ticket.status === 'Pending Verification') {
+                document.getElementById('step4Dot').className = 'absolute -left-[22px] top-0.5 w-3.5 h-3.5 rounded-full bg-purple-600 ring-4 ring-purple-100';
+                document.getElementById('step4Text').textContent = 'After-photo uploaded! Awaiting your sign-off';
+            } else if (ticket.status === 'Resolved') {
+                document.getElementById('step4Dot').className = 'absolute -left-[22px] top-0.5 w-3.5 h-3.5 rounded-full bg-emerald-600 ring-4 ring-emerald-100';
+                document.getElementById('step4Text').textContent = 'Verified & closed by citizen';
+            }
+        }
+
+        function inspectTicket(id) {
+            const ticket = myComplaintsCache.find(c => c.id === id);
+            if (!ticket) return;
+            switchTab('overview');
+            renderTrackerForTicket(ticket);
+            if (ticket.latitude && ticket.longitude) {
+                map.setView([ticket.latitude, ticket.longitude], 16);
+            }
+        }
+
+        function openReceiptModal(id) {
+            const c = myComplaintsCache.find(item => item.id === id);
+            if (!c) return;
+
+            document.getElementById('receiptBody').innerHTML = `
+                <div class="flex justify-between py-1.5 border-b border-slate-100"><span class="text-slate-500">Grievance ID:</span><span class="font-mono font-bold text-blue-600">#NAG-${c.id.toString().padStart(4, '0')}</span></div>
+                <div class="flex justify-between py-1.5 border-b border-slate-100"><span class="text-slate-500">Citizen Name:</span><span class="font-semibold text-slate-800">${user.full_name}</span></div>
+                <div class="flex justify-between py-1.5 border-b border-slate-100"><span class="text-slate-500">Category & Ward:</span><span class="font-semibold text-slate-800">${c.category} • ${c.ward}</span></div>
+                <div class="flex justify-between py-1.5 border-b border-slate-100"><span class="text-slate-500">GPS Coordinates:</span><span class="font-mono text-slate-700">${Number(c.latitude).toFixed(5)}, ${Number(c.longitude).toFixed(5)}</span></div>
+                <div class="flex justify-between py-1.5 border-b border-slate-100"><span class="text-slate-500">Priority & Status:</span><span class="font-bold text-slate-800">${c.priority} • ${c.status}</span></div>
+                <div class="flex justify-between py-1.5 border-b border-slate-100"><span class="text-slate-500">Filed On:</span><span class="text-slate-700">${new Date(c.created_at).toLocaleString()}</span></div>
+                <div class="pt-1">
+                    <span class="text-slate-500 block mb-1">Issue Summary:</span>
+                    <p class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 font-medium">${c.title} — ${c.description}</p>
+                </div>
+            `;
+            document.getElementById('receiptModal').classList.remove('hidden');
+        }
+
+        // --- 8. BEFORE vs. AFTER VERIFICATION MODAL LOGIC ---
+        let activeVerifyComplaintId = null;
+
+        function openVerifyModal(complaintId) {
+            const c = myComplaintsCache.find(item => item.id === complaintId);
+            if (!c) return;
+
+            activeVerifyComplaintId = complaintId;
+            document.getElementById('verModalId').textContent = `#NAG-${c.id.toString().padStart(4, '0')} • ${c.ward}`;
+            document.getElementById('verModalTitle').textContent = c.title;
+            document.getElementById('verBeforeImg').src = c.image_url || 'https://placehold.co/400x250/e2e8f0/475569?text=No+Before+Photo';
+            document.getElementById('verAfterImg').src = c.resolution_image_url || 'https://placehold.co/400x250/d1fae5/065f46?text=Officer+Proof';
+            document.getElementById('verOfficerRemarks').textContent = c.officer_remarks || 'Work completed by assigned department officer.';
+            document.getElementById('disputeInputSection').classList.add('hidden');
+            document.getElementById('disputeReasonInput').value = '';
+            document.getElementById('verifyModal').classList.remove('hidden');
+        }
+
+        function closeVerifyModal() {
+            document.getElementById('verifyModal').classList.add('hidden');
+            activeVerifyComplaintId = null;
+        }
+
+        async function submitVerification(action) {
+            if (!activeVerifyComplaintId) return;
+            const disputeReason = document.getElementById('disputeReasonInput').value.trim();
+
+            try {
+                const res = await fetch(`/api/complaints/verify/${activeVerifyComplaintId}`, {
+                    method: 'POST',
+                    headers: jsonHeaders,
+                    body: JSON.stringify({ action, dispute_reason: disputeReason })
+                });
+                const data = await res.json();
+                alert(data.message);
+                if (res.ok) {
+                    closeVerifyModal();
+                    loadDashboardData();
+                }
+            } catch (err) {
+                alert("Network error submitting verification.");
+            }
+        }
+
+        // --- 9. LOAD ALL DASHBOARD DATA ---
+        async function loadDashboardData() {
+            try {
+                const [dashRes, mapRes] = await Promise.all([
+                    fetch('/api/complaints/dashboard-data', { headers: jsonHeaders }),
+                    fetch('/api/complaints/map-data', { headers: jsonHeaders })
+                ]);
+
+                const dashData = await dashRes.json();
+                const allComplaints = await mapRes.json();
+                cachedCommunityComplaints = Array.isArray(allComplaints) ? allComplaints : [];
+                myComplaintsCache = dashData.myComplaints || [];
+
+                buildNotifications(myComplaintsCache);
+
+                const total = myComplaintsCache.length;
+                const progress = myComplaintsCache.filter(c => ['Pending', 'Assigned', 'In Progress', 'Pending Verification', 'Disputed'].includes(c.status)).length;
+                const resolved = myComplaintsCache.filter(c => c.status === 'Resolved').length;
+
+                document.getElementById('statTotal').textContent = total;
+                document.getElementById('statProgress').textContent = progress;
+                document.getElementById('statResolved').textContent = resolved;
+                document.getElementById('statCommunity').textContent = cachedCommunityComplaints.length;
+                document.getElementById('navBadgeCount').textContent = total;
+
+                // Show Pending Verification Alert Banner
+                const pendingVerifyTicket = myComplaintsCache.find(c => c.status === 'Pending Verification');
+                const banner = document.getElementById('verificationAlertBanner');
+                if (pendingVerifyTicket) {
+                    document.getElementById('verificationBannerText').textContent = `Ticket #NAG-${pendingVerifyTicket.id.toString().padStart(4, '0')} ("${pendingVerifyTicket.title}") has completion photos ready for your approval.`;
+                    document.getElementById('bannerVerifyBtn').onclick = () => openVerifyModal(pendingVerifyTicket.id);
+                    banner.classList.remove('hidden');
+                } else {
+                    banner.classList.add('hidden');
+                }
+
+                // Render Tracker for latest complaint
+                if (dashData.latest) {
+                    renderTrackerForTicket(dashData.latest);
+                }
+
+                // Populate My Grievances Table
+                const tbody = document.getElementById('myGrievancesTableBody');
+                if (myComplaintsCache.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">You haven't filed any grievances yet.</td></tr>`;
+                } else {
+                    tbody.innerHTML = myComplaintsCache.map(c => {
+                        let statusBadge = 'bg-amber-100 text-amber-700';
+                        if (c.status === 'Resolved') statusBadge = 'bg-emerald-100 text-emerald-700';
+                        if (c.status === 'Pending Verification') statusBadge = 'bg-purple-100 text-purple-700';
+                        if (c.status === 'Disputed' || c.status === 'Rejected') statusBadge = 'bg-red-100 text-red-700';
+                        const sla = formatSlaStatus(c);
+
+                        return `
+                            <tr class="hover:bg-slate-50">
+                                <td class="py-3 px-4 font-mono text-xs font-bold text-blue-600">#NAG-${c.id.toString().padStart(4, '0')}</td>
+                                <td class="py-3 px-4">
+                                    <div class="flex items-center gap-1.5">
+                                        ${c.image_url ? `<img src="${c.image_url}" title="Before Photo" class="w-11 h-10 object-cover rounded border border-slate-200" />` : `<span class="text-[10px] text-slate-400">No img</span>`}
+                                        ${c.resolution_image_url ? `<img src="${c.resolution_image_url}" title="After Proof" class="w-11 h-10 object-cover rounded border-2 border-emerald-400" />` : ''}
+                                    </div>
+                                </td>
+                                <td class="py-3 px-4">
+                                    <p class="font-semibold text-slate-800">${c.title}</p>
+                                    <p class="text-xs text-slate-500">${c.ward} • ${c.category}</p>
+                                </td>
+                                <td class="py-3 px-4 text-xs text-slate-600">${c.officer_name || '<span class="italic text-slate-400">Awaiting Admin Routing</span>'}</td>
+                                <td class="py-3 px-4 space-y-1">
+                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold inline-block ${statusBadge}">${c.status}</span>
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold block w-fit ${sla.cls}">${sla.label}</span>
+                                </td>
+                                <td class="py-3 px-4 space-x-1 whitespace-nowrap">
+                                    <button onclick="inspectTicket(${c.id})" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-blue-100 text-blue-700 text-xs font-bold">Track</button>
+                                    <button onclick="openReceiptModal(${c.id})" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold" title="Receipt"><i class="fa-solid fa-file-invoice"></i></button>
+                                    ${c.status === 'Pending Verification' 
+                                        ? `<button onclick="openVerifyModal(${c.id})" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">Verify</button>`
+                                        : ''
+                                    }
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+
+                // Populate Public Ward Accountability Leaderboard
+                const wardStats = dashData.wardPerformance || [];
+                const wardContainer = document.getElementById('wardLeaderboardContainer');
+                if (wardStats.length === 0) {
+                    wardContainer.innerHTML = `<p class="text-xs text-slate-400 col-span-3">Ward performance scores will appear as complaints are logged.</p>`;
+                } else {
+                    wardContainer.innerHTML = wardStats.map(w => `
+                        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-slate-800">${w.ward}</span>
+                                <span class="text-xs font-extrabold text-emerald-600">${w.resolutionRate}% Resolved</span>
+                            </div>
+                            <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                                <div class="bg-emerald-500 h-2 rounded-full" style="width: ${w.resolutionRate}%"></div>
+                            </div>
+                            <div class="flex justify-between text-[11px] text-slate-500">
+                                <span>Total: <b>${w.total}</b></span>
+                                <span>Resolved: <b>${w.resolved}</b></span>
+                                <span>Active: <b>${w.active}</b></span>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+
+                // Populate Community Board Cards
+                const commContainer = document.getElementById('communityCardsContainer');
+                commContainer.innerHTML = cachedCommunityComplaints.map(c => `
+                    <div class="bg-white rounded-xl overflow-hidden shadow-sm border border-slate-200 flex flex-col justify-between">
+                        <div>
+                            ${c.image_url ? `<img src="${c.image_url}" class="w-full h-36 object-cover border-b border-slate-100" />` : ''}
+                            <div class="p-5">
+                                <div class="flex items-center justify-between text-xs mb-2">
+                                    <span class="font-mono font-bold text-blue-600">#NAG-${c.id.toString().padStart(4, '0')} • ${c.category}</span>
+                                    <span class="px-2 py-0.5 rounded-full font-semibold ${c.status === 'Resolved' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${c.status}</span>
+                                </div>
+                                <h4 class="font-bold text-slate-800 text-base">${c.title}</h4>
+                                <p class="text-xs text-slate-600 mt-1 line-clamp-2">${c.description}</p>
+                            </div>
+                        </div>
+                        <div class="px-5 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
+                            <span class="text-[11px] text-slate-500"><i class="fa-solid fa-location-dot mr-1"></i>${c.ward || 'Bengaluru'}</span>
+                            <button onclick="upvoteIssue(${c.id})" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors">
+                                <i class="fa-solid fa-thumbs-up mr-1"></i> Support (${c.upvotes || 1})
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+
+                renderMapMarkers();
+
+                // Render Analytics Chart
+                const counts = { Roads: 0, Sanitation: 0, Water: 0, Electricity: 0, Infrastructure: 0 };
+                cachedCommunityComplaints.forEach(c => {
+                    if (counts[c.category] !== undefined) counts[c.category]++;
+                });
+
+                const ctx = document.getElementById('wardChart').getContext('2d');
+                if (wardChartInstance) wardChartInstance.destroy();
+                wardChartInstance = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: Object.keys(counts),
+                        datasets: [{
+                            data: Object.values(counts),
+                            backgroundColor: ['#2563eb', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { position: 'right', labels: { boxWidth: 12, font: { size: 11 } } } }
+                    }
+                });
+
+            } catch (error) {
+                console.error("Failed to load portal data:", error);
+            }
+        }
+
+        async function upvoteIssue(complaintId) {
+            try {
+                const res = await fetch(`/api/complaints/upvote/${complaintId}`, {
+                    method: 'POST',
+                    headers: jsonHeaders
+                });
+                const data = await res.json();
+                alert(data.message);
+                if (res.ok) loadDashboardData();
+            } catch (e) {
+                alert("Could not submit support vote.");
+            }
+        }
+
+        // --- 10. SUBMIT NEW COMPLAINT ---
+        document.getElementById('complaintForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const title = document.getElementById('title').value.trim();
+            const description = document.getElementById('description').value.trim();
+            const category = document.getElementById('category').value;
+            const ward = document.getElementById('ward').value;
+            const latitude = document.getElementById('latitude').value;
+            const longitude = document.getElementById('longitude').value;
+            const alertBox = document.getElementById('formAlert');
+            const submitBtn = document.getElementById('submitBtn');
+
+            if (!latitude || !longitude) {
+                alertBox.textContent = "Please click on the OpenStreetMap above (or click 'Use My GPS') to pin the location first.";
+                alertBox.className = "p-3 rounded-lg text-xs font-semibold bg-red-50 text-red-600 block";
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('title', title);
+            formData.append('description', description);
+            formData.append('category', category);
+            formData.append('ward', ward);
+            formData.append('latitude', latitude);
+            formData.append('longitude', longitude);
+            if (selectedEvidenceFile) {
+                formData.append('image', selectedEvidenceFile);
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin mr-1.5"></i> Submitting...';
+
+            try {
+                const response = await fetch('/api/complaints/submit', {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` },
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    alertBox.textContent = data.message;
+                    alertBox.className = "p-3 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 block";
+                    document.getElementById('complaintForm').reset();
+                    clearEvidencePhoto();
+                    document.getElementById('duplicateWarningBox').classList.add('hidden');
+                    loadDashboardData();
+                } else {
+                    alertBox.textContent = data.message;
+                    alertBox.className = "p-3 rounded-lg text-xs font-semibold bg-red-50 text-red-600 block";
+                }
+            } catch (error) {
+                alertBox.textContent = "Network error while submitting complaint.";
+                alertBox.className = "p-3 rounded-lg text-xs font-semibold bg-red-50 text-red-600 block";
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = 'Submit Grievance <i class="fa-solid fa-paper-plane ml-1.5"></i>';
+            }
+        });
+
+        loadDashboardData();
+    </script>
+</body>
+</html>
